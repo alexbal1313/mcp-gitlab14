@@ -6,11 +6,15 @@ import jakarta.inject.Inject;
 import io.mcpgitlab.client.GitLabRestClientBase;
 import io.mcpgitlab.client.GitLabRestReadClient;
 import io.mcpgitlab.client.GitLabRestWriteClient;
+import io.mcpgitlab.dto.CommitAction;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Implements normalized MCP write contracts over GitLab REST v4 (with GraphQL lookups).
@@ -517,5 +521,221 @@ public class GitLabWriteService extends GitLabServiceBase {
             throw new GitLabException("NOT_FOUND", "User not found: " + username);
         }
         return (Integer) users.getFirst().get("id");
+    }
+
+    /**
+     * Creates a branch from a branch or commit SHA.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param branchName branch name
+     * @param ref source branch or commit SHA
+     * @return normalized result or an MCP error
+     */
+    public ToolResponse createBranch(String projectFullPath, String branchName, String ref) {
+        return execute(() -> {
+            validateProject(projectFullPath);
+            required(branchName, "branchName");
+            required(ref, "ref");
+            GitLabRestClientBase.RestResponse response =
+                    gitLabRestWriteClient.createBranch(privateToken, projectFullPath, branchName, ref);
+            ensureWriteStatus(response, 201);
+            Map<String, Object> branch = branchDetail(object(restObject(response)));
+            if (!branchName.equals(branch.get("name"))
+                    || !(object(branch.get("commit")).get("sha") instanceof String sha) || sha.isBlank()) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab response does not confirm branch creation");
+            }
+            return branch;
+        });
+    }
+
+    /**
+     * Deletes one branch by its full name.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param branchName branch name
+     * @return normalized result or an MCP error
+     */
+    public ToolResponse deleteBranch(String projectFullPath, String branchName) {
+        return execute(() -> {
+            validateProject(projectFullPath);
+            required(branchName, "branchName");
+            GitLabRestClientBase.RestResponse response =
+                    gitLabRestWriteClient.deleteBranch(privateToken, projectFullPath, branchName);
+            ensureWriteStatus(response, 204);
+            return Map.of("projectFullPath", projectFullPath, "branchName", branchName, "deleted", true);
+        });
+    }
+
+    /**
+     * Creates one commit with ordered file actions in an existing branch.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param branch existing target branch
+     * @param commitMessage nonblank commit message
+     * @param actions ordered file actions
+     * @param authorName optional author name
+     * @param authorEmail optional author email
+     * @return normalized result or an MCP error
+     */
+    public ToolResponse createCommit(String projectFullPath, String branch, String commitMessage,
+                                     CommitAction[] actions, String authorName, String authorEmail) {
+        return execute(() -> {
+            validateProject(projectFullPath);
+            required(branch, "branch");
+            required(commitMessage, "commitMessage");
+            Map<String, Object> body = map();
+            body.put("branch", branch);
+            body.put("commit_message", commitMessage);
+            body.put("actions", commitActions(actions));
+            putIfPresent(body, "author_name", authorName);
+            putIfPresent(body, "author_email", authorEmail);
+
+            GitLabRestClientBase.RestResponse target = gitLabRestReadClient.getBranch(privateToken, projectFullPath, branch);
+            ensureWriteStatus(target, 200);
+            if (!branch.equals(object(restObject(target)).get("name"))) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab response does not confirm the target branch");
+            }
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createCommit(privateToken, projectFullPath, body);
+            ensureWriteStatus(response, 201);
+            Map<String, Object> commit = commitDetail(object(restObject(response)));
+            if (!(commit.get("sha") instanceof String sha) || sha.isBlank()) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab response does not contain the created commit SHA");
+            }
+            return commit;
+        });
+    }
+
+    /**
+     * Closes an issue and verifies the returned state.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param iid positive project-scoped issue IID
+     * @return normalized result or an MCP error
+     */
+    public ToolResponse closeIssue(String projectFullPath, Integer iid) {
+        return execute(() -> {
+            validateProject(projectFullPath);
+            if (!projectFullPath.matches("[A-Za-z0-9._/-]+")
+                    || Arrays.stream(projectFullPath.split("/")).anyMatch(segment -> segment.equals(".") || segment.equals(".."))) {
+                throw new GitLabException("VALIDATION_ERROR", "projectFullPath contains invalid path segments");
+            }
+            validateIid(iid);
+
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.closeIssue(privateToken, projectFullPath, iid);
+            ensureWriteSuccess(response);
+            Map<String, Object> issue = fields(object(restObject(response)), "iid", "title", "state", "webUrl");
+            if (!iid.equals(issue.get("iid")) || !"closed".equals(issue.get("state"))
+                    || !(issue.get("title") instanceof String) || !(issue.get("webUrl") instanceof String)) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab response does not confirm that the issue is closed");
+            }
+            issue.put("projectFullPath", projectFullPath);
+            return issue;
+        });
+    }
+
+    /**
+     * Reopens an issue and verifies the returned state.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param iid positive project-scoped issue IID
+     * @return normalized result or an MCP error
+     */
+    public ToolResponse reopenIssue(String projectFullPath, Integer iid) {
+        return execute(() -> {
+            validateProject(projectFullPath);
+            if (!projectFullPath.matches("[A-Za-z0-9._/-]+")
+                    || Arrays.stream(projectFullPath.split("/")).anyMatch(segment -> segment.equals(".") || segment.equals(".."))) {
+                throw new GitLabException("VALIDATION_ERROR", "projectFullPath contains invalid path segments");
+            }
+            validateIid(iid);
+
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.reopenIssue(privateToken, projectFullPath, iid);
+            ensureWriteSuccess(response);
+            Map<String, Object> issue = fields(object(restObject(response)), "iid", "title", "state", "webUrl");
+            if (!iid.equals(issue.get("iid")) || !"opened".equals(issue.get("state"))
+                    || !(issue.get("title") instanceof String) || !(issue.get("webUrl") instanceof String)) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab response does not confirm that the issue is opened");
+            }
+            issue.put("projectFullPath", projectFullPath);
+            return issue;
+        });
+    }
+
+    private List<Map<String, Object>> commitActions(CommitAction[] actions) {
+        if (actions == null || actions.length == 0) {
+            throw new GitLabException("VALIDATION_ERROR", "Commit file actions are required");
+        }
+        List<Map<String, Object>> result = new ArrayList<>(actions.length);
+        Set<String> paths = new HashSet<>();
+        for (CommitAction action : actions) {
+            if (action == null || action.action() == null) {
+                throw new GitLabException("VALIDATION_ERROR", "Each file action must specify action");
+            }
+            Map<String, Object> item = map();
+            item.put("action", action.action().name());
+            item.put("file_path", acceptCommitPath(paths, action.filePath(), "filePath"));
+            if (action.action() == CommitAction.Kind.move) {
+                item.put("previous_path", acceptCommitPath(paths, action.previousPath(), "previousPath"));
+            } else if (action.previousPath() != null) {
+                throw new GitLabException("VALIDATION_ERROR", "previousPath is only allowed for move");
+            }
+            addCommitContent(item, action);
+            if (action.lastCommitId() != null) {
+                if (action.action() == CommitAction.Kind.create) {
+                    throw new GitLabException("VALIDATION_ERROR", "lastCommitId is not allowed for create");
+                }
+                item.put("last_commit_id", required(action.lastCommitId(), "lastCommitId"));
+            }
+            result.add(item);
+        }
+        return result;
+    }
+
+    private String acceptCommitPath(Set<String> paths, String path, String field) {
+        required(path, field);
+        if (path.indexOf(0) >= 0 || path.startsWith("\\") || path.matches("(?s)^[A-Za-z]:[/\\\\].*")
+                || Arrays.stream(path.split("/", -1)).anyMatch(
+                        segment -> segment.isEmpty() || segment.equals(".") || segment.equals(".."))) {
+            throw new GitLabException("VALIDATION_ERROR", field + " must be a path relative to the repository root");
+        }
+        if (!paths.add(path)) {
+            throw new GitLabException("VALIDATION_ERROR", "Multiple actions affect the same path: " + path);
+        }
+        return path;
+    }
+
+    private void addCommitContent(Map<String, Object> item, CommitAction action) {
+        String content = action.content();
+        CommitAction.Encoding encoding = action.encoding();
+        if (content == null) {
+            if (action.action() == CommitAction.Kind.create || action.action() == CommitAction.Kind.update) {
+                throw new GitLabException("VALIDATION_ERROR", "content is required for create and update");
+            }
+            if (encoding != null) {
+                throw new GitLabException("VALIDATION_ERROR", "encoding requires explicit content");
+            }
+            return;
+        }
+        if (action.action() == CommitAction.Kind.delete) {
+            throw new GitLabException("VALIDATION_ERROR", "content is not allowed for delete");
+        }
+        if (encoding == CommitAction.Encoding.base64) {
+            try {
+                Base64.getDecoder().decode(content);
+            } catch (IllegalArgumentException exception) {
+                throw new GitLabException("VALIDATION_ERROR", "content must be valid base64");
+            }
+        }
+        item.put("content", content);
+        if (encoding != null) {
+            item.put("encoding", encoding.name());
+        }
+    }
+
+    private void ensureWriteStatus(GitLabRestClientBase.RestResponse response, int expectedStatus) {
+        ensureWriteSuccess(response);
+        if (response.status() != expectedStatus) {
+            throw new GitLabException("GITLAB_ERROR", "GitLab returned an unexpected status " + response.status());
+        }
     }
 }

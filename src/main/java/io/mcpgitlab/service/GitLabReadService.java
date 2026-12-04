@@ -907,20 +907,6 @@ public class GitLabReadService extends GitLabServiceBase {
         return result;
     }
 
-    /** Compact commit; REST v4 returns the SHA in the {@code id} field, GraphQL in {@code sha}. */
-    Map<String, Object> commitList(Map<String, Object> source) {
-        Map<String, Object> result = fields(source, "shortId", "title", "message", "authorName", "authorEmail", "authoredDate", "webUrl");
-        result.put("sha", value(source, "sha", "id"));
-        return result;
-    }
-
-    Map<String, Object> commitDetail(Map<String, Object> source) {
-        Map<String, Object> result = commitList(source);
-        result.put("committedDate", value(source, "committedDate"));
-        result.put("parentIds", value(source, "parentIds"));
-        return result;
-    }
-
     private Map<String, Object> tagList(Map<String, Object> source) {
         return fields(source, "name", "target", "message", "protected");
     }
@@ -958,20 +944,6 @@ public class GitLabReadService extends GitLabServiceBase {
         return fields(source, "id", "name", "type", "path");
     }
 
-    Map<String, Object> branchList(Map<String, Object> source) {
-        Map<String, Object> result = fields(source, "name", "default", "protected", "merged");
-        result.put("commit", fields(object(source.get("commit")), "shortId", "title", "committedDate"));
-        result.put("webUrl", value(source, "webUrl"));
-        return result;
-    }
-
-    Map<String, Object> branchDetail(Map<String, Object> source) {
-        Map<String, Object> result = branchList(source);
-        copy(result, source, "developersCanPush", "developersCanMerge");
-        result.put("commit", restCommitCard(object(source.get("commit"))));
-        return result;
-    }
-
     Map<String, Object> compareResult(Map<String, Object> source, int items) {
         List<Map<String, Object>> commits = objects(source.get("commits"));
         // GitLab compare returns commits oldest first; the contract is newest first.
@@ -1003,13 +975,6 @@ public class GitLabReadService extends GitLabServiceBase {
     Map<String, Object> serverInfoResult(Map<String, Object> source) {
         Map<String, Object> result = fields(source, "version", "revision");
         result.put("baseUri", baseUri);
-        return result;
-    }
-
-    private Map<String, Object> restCommitCard(Map<String, Object> source) {
-        Map<String, Object> result = map();
-        result.put("sha", value(source, "sha", "id"));
-        copy(result, source, "shortId", "title", "authorName", "authoredDate", "committedDate", "webUrl");
         return result;
     }
 

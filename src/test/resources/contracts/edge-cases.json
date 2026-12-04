@@ -1912,5 +1912,935 @@
       }
     ],
     "error": "NOT_FOUND"
+  },
+  {
+    "name": "gitlab_create_branch",
+    "label": "invalid project rejected before HTTP",
+    "arguments": {
+      "projectFullPath": "invalid",
+      "branchName": "feature/topic",
+      "ref": "main"
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_branch",
+    "label": "GitLab permission denied",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branchName": "feature/topic",
+      "ref": "main"
+    },
+    "steps": [
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches",
+        "query": {
+          "branch": "feature/topic",
+          "ref": "main"
+        },
+        "body": {},
+        "status": 403,
+        "response": {
+          "message": "Forbidden"
+        }
+      }
+    ],
+    "error": "ACCESS_DENIED"
+  },
+  {
+    "name": "gitlab_delete_branch",
+    "label": "invalid project rejected before HTTP",
+    "arguments": {
+      "projectFullPath": "invalid",
+      "branchName": "feature/topic"
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_delete_branch",
+    "label": "GitLab permission denied",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branchName": "feature/topic"
+    },
+    "steps": [
+      {
+        "method": "DELETE",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "status": 403,
+        "response": {
+          "message": "Forbidden"
+        }
+      }
+    ],
+    "error": "ACCESS_DENIED"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "invalid project rejected before HTTP",
+    "arguments": {
+      "projectFullPath": "invalid",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "new.bin",
+          "content": "AAH/",
+          "encoding": "base64"
+        },
+        {
+          "action": "update",
+          "filePath": "edit.txt",
+          "content": "",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "delete",
+          "filePath": "old.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "renamed.txt",
+          "previousPath": "original.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "empty.txt",
+          "previousPath": "other.txt",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "GitLab permission denied",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "new.bin",
+          "content": "AAH/",
+          "encoding": "base64"
+        },
+        {
+          "action": "update",
+          "filePath": "edit.txt",
+          "content": "",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "delete",
+          "filePath": "old.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "renamed.txt",
+          "previousPath": "original.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "empty.txt",
+          "previousPath": "other.txt",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [
+      {
+        "method": "GET",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "response": {
+          "name": "feature/topic"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/commits",
+        "status": 403,
+        "body": {
+          "branch": "feature/topic",
+          "commit_message": "Batch",
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "new.bin",
+              "content": "AAH/",
+              "encoding": "base64"
+            },
+            {
+              "action": "update",
+              "file_path": "edit.txt",
+              "content": "",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "delete",
+              "file_path": "old.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "renamed.txt",
+              "previous_path": "original.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "empty.txt",
+              "previous_path": "other.txt",
+              "content": ""
+            }
+          ],
+          "author_name": "Author",
+          "author_email": "author@example.com"
+        },
+        "response": {
+          "message": "Forbidden"
+        }
+      }
+    ],
+    "error": "ACCESS_DENIED"
+  },
+  {
+    "name": "gitlab_close_issue",
+    "label": "invalid project rejected before HTTP",
+    "arguments": {
+      "projectFullPath": "invalid",
+      "iid": 7
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_close_issue",
+    "label": "GitLab permission denied",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "close"
+        },
+        "response": {
+          "message": "Forbidden"
+        },
+        "status": 403
+      }
+    ],
+    "error": "ACCESS_DENIED"
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "label": "invalid project rejected before HTTP",
+    "arguments": {
+      "projectFullPath": "invalid",
+      "iid": 7
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "label": "GitLab permission denied",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "reopen"
+        },
+        "response": {
+          "message": "Forbidden"
+        },
+        "status": 403
+      }
+    ],
+    "error": "ACCESS_DENIED"
+  },
+  {
+    "name": "gitlab_close_issue",
+    "label": "nonpositive IID 0",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 0
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_close_issue",
+    "label": "nonpositive IID -1",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": -1
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_close_issue",
+    "label": "response must match requested IID",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "close"
+        },
+        "response": {
+          "iid": 8,
+          "title": "Example",
+          "state": "closed",
+          "web_url": "https://gitlab.example.com/issue",
+          "labels": [
+            "omitted"
+          ]
+        }
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_close_issue",
+    "label": "missing issue",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "close"
+        },
+        "response": {
+          "message": "Issue not found"
+        },
+        "status": 404
+      }
+    ],
+    "error": "NOT_FOUND"
+  },
+  {
+    "name": "gitlab_close_issue",
+    "label": "response must confirm target state",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "close"
+        },
+        "response": {
+          "iid": 7,
+          "title": "Example",
+          "state": "opened",
+          "web_url": "https://gitlab.example.com/issue",
+          "labels": [
+            "omitted"
+          ]
+        }
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "label": "nonpositive IID 0",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 0
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "label": "nonpositive IID -1",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": -1
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "label": "response must match requested IID",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "reopen"
+        },
+        "response": {
+          "iid": 8,
+          "title": "Example",
+          "state": "opened",
+          "web_url": "https://gitlab.example.com/issue",
+          "labels": [
+            "omitted"
+          ]
+        }
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "label": "missing issue",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "reopen"
+        },
+        "response": {
+          "message": "Issue not found"
+        },
+        "status": 404
+      }
+    ],
+    "error": "NOT_FOUND"
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "label": "response must confirm target state",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "reopen"
+        },
+        "response": {
+          "iid": 7,
+          "title": "Example",
+          "state": "closed",
+          "web_url": "https://gitlab.example.com/issue",
+          "labels": [
+            "omitted"
+          ]
+        }
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_create_branch",
+    "label": "created branch must include commit SHA",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branchName": "feature/topic",
+      "ref": "main"
+    },
+    "steps": [
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches",
+        "query": {
+          "branch": "feature/topic",
+          "ref": "main"
+        },
+        "body": {},
+        "status": 201,
+        "response": {
+          "name": "feature/topic",
+          "default": false,
+          "protected": false,
+          "merged": false,
+          "web_url": "https://gitlab.example.com/branch",
+          "developers_can_push": true,
+          "developers_can_merge": true,
+          "commit": {}
+        }
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_create_branch",
+    "label": "unexpected successful status",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branchName": "feature/topic",
+      "ref": "main"
+    },
+    "steps": [
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches",
+        "query": {
+          "branch": "feature/topic",
+          "ref": "main"
+        },
+        "body": {},
+        "status": 202,
+        "response": {
+          "name": "feature/topic",
+          "default": false,
+          "protected": false,
+          "merged": false,
+          "web_url": "https://gitlab.example.com/branch",
+          "developers_can_push": true,
+          "developers_can_merge": true,
+          "commit": {
+            "id": "7b5c3cc8be40ee161ae89a06bba6229da1032a0c",
+            "short_id": "7b5c3cc8",
+            "title": "Batch",
+            "message": "Batch",
+            "author_name": "Author",
+            "author_email": "author@example.com",
+            "authored_date": "2026-12-02T10:00:00Z",
+            "committed_date": "2026-12-02T10:00:00Z",
+            "parent_ids": [
+              "previous"
+            ],
+            "web_url": "https://gitlab.example.com/commit"
+          }
+        }
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_delete_branch",
+    "label": "repeat delete is not found",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branchName": "feature/topic"
+    },
+    "steps": [
+      {
+        "method": "DELETE",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "status": 404,
+        "response": {
+          "message": "Branch not found"
+        }
+      }
+    ],
+    "error": "NOT_FOUND"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "empty actions",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "invalid relative path",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "../a",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "duplicate move path",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "move",
+          "filePath": "a",
+          "previousPath": "a"
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "invalid base64",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "a",
+          "content": "?",
+          "encoding": "base64"
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "missing target branch",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "new.bin",
+          "content": "AAH/",
+          "encoding": "base64"
+        },
+        {
+          "action": "update",
+          "filePath": "edit.txt",
+          "content": "",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "delete",
+          "filePath": "old.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "renamed.txt",
+          "previousPath": "original.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "empty.txt",
+          "previousPath": "other.txt",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [
+      {
+        "method": "GET",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "response": {
+          "message": "Branch not found"
+        },
+        "status": 404
+      }
+    ],
+    "error": "NOT_FOUND"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "unconfirmed target branch",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "new.bin",
+          "content": "AAH/",
+          "encoding": "base64"
+        },
+        {
+          "action": "update",
+          "filePath": "edit.txt",
+          "content": "",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "delete",
+          "filePath": "old.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "renamed.txt",
+          "previousPath": "original.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "empty.txt",
+          "previousPath": "other.txt",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [
+      {
+        "method": "GET",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "response": {
+          "name": "another"
+        }
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "created commit must include SHA",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "new.bin",
+          "content": "AAH/",
+          "encoding": "base64"
+        },
+        {
+          "action": "update",
+          "filePath": "edit.txt",
+          "content": "",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "delete",
+          "filePath": "old.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "renamed.txt",
+          "previousPath": "original.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "empty.txt",
+          "previousPath": "other.txt",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [
+      {
+        "method": "GET",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "response": {
+          "name": "feature/topic"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/commits",
+        "status": 201,
+        "body": {
+          "branch": "feature/topic",
+          "commit_message": "Batch",
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "new.bin",
+              "content": "AAH/",
+              "encoding": "base64"
+            },
+            {
+              "action": "update",
+              "file_path": "edit.txt",
+              "content": "",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "delete",
+              "file_path": "old.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "renamed.txt",
+              "previous_path": "original.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "empty.txt",
+              "previous_path": "other.txt",
+              "content": ""
+            }
+          ],
+          "author_name": "Author",
+          "author_email": "author@example.com"
+        },
+        "response": {}
+      }
+    ],
+    "error": "GITLAB_ERROR"
+  },
+  {
+    "name": "gitlab_create_commit",
+    "label": "lastCommitId conflict",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "new.bin",
+          "content": "AAH/",
+          "encoding": "base64"
+        },
+        {
+          "action": "update",
+          "filePath": "edit.txt",
+          "content": "",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "delete",
+          "filePath": "old.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "renamed.txt",
+          "previousPath": "original.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "empty.txt",
+          "previousPath": "other.txt",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [
+      {
+        "method": "GET",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "response": {
+          "name": "feature/topic"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/commits",
+        "status": 400,
+        "body": {
+          "branch": "feature/topic",
+          "commit_message": "Batch",
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "new.bin",
+              "content": "AAH/",
+              "encoding": "base64"
+            },
+            {
+              "action": "update",
+              "file_path": "edit.txt",
+              "content": "",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "delete",
+              "file_path": "old.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "renamed.txt",
+              "previous_path": "original.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "empty.txt",
+              "previous_path": "other.txt",
+              "content": ""
+            }
+          ],
+          "author_name": "Author",
+          "author_email": "author@example.com"
+        },
+        "response": {
+          "message": "File changed after reading"
+        }
+      }
+    ],
+    "error": "VALIDATION_ERROR"
   }
 ]

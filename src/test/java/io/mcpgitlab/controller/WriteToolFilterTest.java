@@ -27,7 +27,7 @@ class WriteToolFilterTest {
     @Test
     void namesMatchWriteToolsClass() {
         assertEquals(McpWriteTools.NAMES, toolNames(McpWriteTools.class));
-        assertEquals(15, McpWriteTools.NAMES.size());
+        assertEquals(20, McpWriteTools.NAMES.size());
     }
 
     @Test

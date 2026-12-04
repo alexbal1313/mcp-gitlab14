@@ -2,6 +2,8 @@ package io.mcpgitlab.controller;
 
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
+import io.quarkiverse.mcp.server.ToolGuardrails;
+import io.mcpgitlab.dto.CommitAction;
 import io.quarkiverse.mcp.server.ToolResponse;
 import jakarta.inject.Inject;
 import io.mcpgitlab.service.GitLabWriteService;
@@ -13,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Exposes the GitLab v1 MCP write tools: issues, merge requests, and CI/CD.
+ * Exposes the GitLab v1 MCP write tools: issues, merge requests, branches, commits, and CI/CD.
  *
  * <p>Visibility is controlled by the {@code gitlab.write.enabled} flag through {@link WriteToolFilter}.
  * Every {@code @Tool} in this class must be listed in {@link #NAMES}; a unit test enforces this.
@@ -23,7 +25,8 @@ public class McpWriteTools {
     /** Names of all write tools; the filter hides them when the flag is off. */
     public static final Set<String> NAMES = Set.of(
             "gitlab_create_issue", "gitlab_create_issue_note", "gitlab_modify_issue_labels",
-            "gitlab_assign_issue", "gitlab_assign_issue_milestone",
+            "gitlab_assign_issue", "gitlab_assign_issue_milestone", "gitlab_close_issue", "gitlab_reopen_issue",
+            "gitlab_create_branch", "gitlab_delete_branch", "gitlab_create_commit",
             "gitlab_create_merge_request", "gitlab_update_merge_request", "gitlab_merge_merge_request",
             "gitlab_approve_merge_request", "gitlab_unapprove_merge_request", "gitlab_create_merge_request_note",
             "gitlab_create_pipeline", "gitlab_retry_pipeline", "gitlab_cancel_pipeline", "gitlab_retry_job");
@@ -192,5 +195,88 @@ public class McpWriteTools {
             @ToolArg(description = "Project-scoped pipeline IID.") Integer pipelineIid,
             @ToolArg(description = "Job name in the pipeline.") String jobName) {
         return gitLabWriteService.retryJob(projectFullPath, pipelineIid, jobName);
+    }
+
+    /**
+     * Creates a branch from a branch or commit SHA.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param branchName branch name
+     * @param ref source branch or commit SHA
+     * @return normalized result or an MCP error
+     */
+    @Tool(name = "gitlab_create_branch", description = "Creates a branch from a branch or commit SHA.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    public ToolResponse createBranch(
+            @ToolArg(description = "Full project path, including subgroups.") String projectFullPath,
+            @ToolArg(description = "Branch name.") String branchName,
+            @ToolArg(description = "Source branch or commit SHA.") String ref) {
+        return gitLabWriteService.createBranch(projectFullPath, branchName, ref);
+    }
+
+    /**
+     * Deletes one branch by its full name.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param branchName branch name
+     * @return normalized result or an MCP error
+     */
+    @Tool(name = "gitlab_delete_branch", description = "Deletes one GitLab branch by name. GitLab prevents deleting the default or protected branches.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    public ToolResponse deleteBranch(
+            @ToolArg(description = "Full project path, including subgroups.") String projectFullPath,
+            @ToolArg(description = "Branch name.") String branchName) {
+        return gitLabWriteService.deleteBranch(projectFullPath, branchName);
+    }
+
+    /**
+     * Creates one commit with ordered file actions in an existing branch.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param branch existing target branch
+     * @param commitMessage nonblank commit message
+     * @param actions ordered file actions
+     * @param authorName optional author name
+     * @param authorEmail optional author email
+     * @return normalized result or an MCP error
+     */
+    @Tool(name = "gitlab_create_commit", description = "Creates one commit with ordered file actions in an existing branch.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    @ToolGuardrails(input = CommitInputGuardrail.class)
+    public ToolResponse createCommit(
+            @ToolArg(description = "Full project path, including subgroups.") String projectFullPath,
+            @ToolArg(description = "Existing target branch.") String branch,
+            @ToolArg(description = "Nonblank commit message.") String commitMessage,
+            @ToolArg(description = "Nonempty array of create, update, delete or move actions. Move requires previousPath.") CommitAction[] actions,
+            @ToolArg(description = "Optional author name.", required = false) String authorName,
+            @ToolArg(description = "Optional author email.", required = false) String authorEmail) {
+        return gitLabWriteService.createCommit(projectFullPath, branch, commitMessage, actions, authorName, authorEmail);
+    }
+
+    /**
+     * Closes an issue and verifies the returned state.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param iid positive project-scoped issue IID
+     * @return normalized result or an MCP error
+     */
+    @Tool(name = "gitlab_close_issue", description = "Closes a GitLab issue. Returns its details if it is already closed.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    @ToolGuardrails(input = IssueStateInputGuardrail.class)
+    public ToolResponse closeIssue(
+            @ToolArg(description = "Full project path, including subgroups.") String projectFullPath,
+            @ToolArg(description = "Positive project-scoped issue IID.") Integer iid) {
+        return gitLabWriteService.closeIssue(projectFullPath, iid);
+    }
+
+    /**
+     * Reopens an issue and verifies the returned state.
+     *
+     * @param projectFullPath full project path, including subgroups
+     * @param iid positive project-scoped issue IID
+     * @return normalized result or an MCP error
+     */
+    @Tool(name = "gitlab_reopen_issue", description = "Reopens a GitLab issue. Returns its details if it is already opened.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    @ToolGuardrails(input = IssueStateInputGuardrail.class)
+    public ToolResponse reopenIssue(
+            @ToolArg(description = "Full project path, including subgroups.") String projectFullPath,
+            @ToolArg(description = "Positive project-scoped issue IID.") Integer iid) {
+        return gitLabWriteService.reopenIssue(projectFullPath, iid);
     }
 }
