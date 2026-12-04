@@ -244,4 +244,66 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
     public RestResponse getMergeRequest(String privateToken, String projectFullPath, int iid) {
         return get(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid);
     }
+
+    /**
+     * Creates a branch from a branch or commit SHA.
+     *
+     * @param privateToken GitLab access token
+     * @param projectFullPath full project path, including subgroups
+     * @param branchName branch name
+     * @param ref source branch or commit SHA
+     * @return GitLab HTTP response
+     */
+    public RestResponse createBranch(String privateToken, String projectFullPath, String branchName, String ref) {
+        return post(privateToken, projectPath(projectFullPath) + "/repository/branches", null,
+                "branch", branchName, "ref", ref);
+    }
+
+    /**
+     * Deletes one branch by its full name.
+     *
+     * @param privateToken GitLab access token
+     * @param projectFullPath full project path, including subgroups
+     * @param branchName branch name
+     * @return GitLab HTTP response
+     */
+    public RestResponse deleteBranch(String privateToken, String projectFullPath, String branchName) {
+        return delete(privateToken, projectPath(projectFullPath) + "/repository/branches/" + encode(branchName));
+    }
+
+    /**
+     * Creates one commit with ordered file actions in an existing branch.
+     *
+     * @param privateToken GitLab access token
+     * @param projectFullPath full project path, including subgroups
+     * @param body commit request body
+     * @return GitLab HTTP response
+     */
+    public RestResponse createCommit(String privateToken, String projectFullPath, Map<String, Object> body) {
+        return post(privateToken, projectPath(projectFullPath) + "/repository/commits", body);
+    }
+
+    /**
+     * Closes an issue and verifies the returned state.
+     *
+     * @param privateToken GitLab access token
+     * @param projectFullPath full project path, including subgroups
+     * @param iid positive project-scoped issue IID
+     * @return GitLab HTTP response
+     */
+    public RestResponse closeIssue(String privateToken, String projectFullPath, Integer iid) {
+        return put(privateToken, projectPath(projectFullPath) + "/issues/" + iid, Map.of("state_event", "close"));
+    }
+
+    /**
+     * Reopens an issue and verifies the returned state.
+     *
+     * @param privateToken GitLab access token
+     * @param projectFullPath full project path, including subgroups
+     * @param iid positive project-scoped issue IID
+     * @return GitLab HTTP response
+     */
+    public RestResponse reopenIssue(String privateToken, String projectFullPath, Integer iid) {
+        return put(privateToken, projectPath(projectFullPath) + "/issues/" + iid, Map.of("state_event", "reopen"));
+    }
 }

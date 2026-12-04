@@ -64,12 +64,26 @@ class McpTestClient implements AutoCloseable {
             JSON.readTree(input).forEach(scenario -> expected.add(scenario.get("name").asText()));
         }
         assertFalse(expected.isEmpty(), "Tool contracts must not be empty");
-        JsonNode response = request("tools/list", Map.of());
-        assertFalse(response.has("error"), response::toString);
-        JsonNode tools = response.at("/result/tools");
-        assertTrue(tools.isArray(), response::toString);
+        var tools = JSON.createArrayNode();
         var actual = new java.util.HashSet<String>();
-        tools.forEach(tool -> assertTrue(actual.add(tool.get("name").asText()), "Duplicate tool name"));
+        var cursors = new java.util.HashSet<String>();
+        String cursor = null;
+        do {
+            JsonNode response = request("tools/list", cursor == null ? Map.of() : Map.of("cursor", cursor));
+            assertFalse(response.has("error"), response::toString);
+            JsonNode page = response.at("/result/tools");
+            assertTrue(page.isArray(), response::toString);
+            page.forEach(tool -> {
+                assertTrue(actual.add(tool.get("name").asText()), "Duplicate tool name");
+                tools.add(tool);
+            });
+            cursor = response.at("/result/nextCursor").asText(null);
+            if (cursor != null && !cursor.isEmpty()) {
+                assertTrue(cursors.add(cursor), "Repeated tools/list cursor");
+            } else {
+                cursor = null;
+            }
+        } while (cursor != null);
         assertEquals(expected, actual);
         return tools;
     }

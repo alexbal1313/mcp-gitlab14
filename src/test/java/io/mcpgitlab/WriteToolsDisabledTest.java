@@ -47,6 +47,7 @@ class WriteToolsDisabledTest {
             Set<String> names = new HashSet<>();
             tools.forEach(tool -> names.add(tool.get("name").asText()));
             assertEquals(34, names.size(), names::toString);
+            assertEquals(20, McpWriteTools.NAMES.size());
             assertTrue(names.stream().noneMatch(McpWriteTools.NAMES::contains), names::toString);
 
             for (String name : McpWriteTools.NAMES) {

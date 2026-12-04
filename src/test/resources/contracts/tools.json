@@ -2406,5 +2406,257 @@
       "/pipelineIid": 12,
       "/webUrl": "https://gitlab.example.com/team/project/-/jobs/57"
     }
+  },
+  {
+    "name": "gitlab_create_branch",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branchName": "feature/topic",
+      "ref": "main"
+    },
+    "steps": [
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches",
+        "query": {
+          "branch": "feature/topic",
+          "ref": "main"
+        },
+        "body": {},
+        "status": 201,
+        "response": {
+          "name": "feature/topic",
+          "default": false,
+          "protected": false,
+          "merged": false,
+          "web_url": "https://gitlab.example.com/branch",
+          "developers_can_push": true,
+          "developers_can_merge": true,
+          "commit": {
+            "id": "7b5c3cc8be40ee161ae89a06bba6229da1032a0c",
+            "short_id": "7b5c3cc8",
+            "title": "Batch",
+            "message": "Batch",
+            "author_name": "Author",
+            "author_email": "author@example.com",
+            "authored_date": "2026-12-02T10:00:00Z",
+            "committed_date": "2026-12-02T10:00:00Z",
+            "parent_ids": [
+              "previous"
+            ],
+            "web_url": "https://gitlab.example.com/commit"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "/name": "feature/topic",
+      "/commit/sha": "7b5c3cc8be40ee161ae89a06bba6229da1032a0c",
+      "/developersCanPush": true
+    }
+  },
+  {
+    "name": "gitlab_delete_branch",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branchName": "feature/topic"
+    },
+    "steps": [
+      {
+        "method": "DELETE",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "status": 204,
+        "raw": ""
+      }
+    ],
+    "expected": {
+      "": {
+        "projectFullPath": "group/subgroup/project",
+        "branchName": "feature/topic",
+        "deleted": true
+      }
+    }
+  },
+  {
+    "name": "gitlab_create_commit",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "branch": "feature/topic",
+      "commitMessage": "Batch",
+      "actions": [
+        {
+          "action": "create",
+          "filePath": "new.bin",
+          "content": "AAH/",
+          "encoding": "base64"
+        },
+        {
+          "action": "update",
+          "filePath": "edit.txt",
+          "content": "",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "delete",
+          "filePath": "old.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "renamed.txt",
+          "previousPath": "original.txt",
+          "lastCommitId": "previous"
+        },
+        {
+          "action": "move",
+          "filePath": "empty.txt",
+          "previousPath": "other.txt",
+          "content": ""
+        }
+      ],
+      "authorName": "Author",
+      "authorEmail": "author@example.com"
+    },
+    "steps": [
+      {
+        "method": "GET",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/branches/feature%2Ftopic",
+        "response": {
+          "name": "feature/topic"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/repository/commits",
+        "status": 201,
+        "body": {
+          "branch": "feature/topic",
+          "commit_message": "Batch",
+          "actions": [
+            {
+              "action": "create",
+              "file_path": "new.bin",
+              "content": "AAH/",
+              "encoding": "base64"
+            },
+            {
+              "action": "update",
+              "file_path": "edit.txt",
+              "content": "",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "delete",
+              "file_path": "old.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "renamed.txt",
+              "previous_path": "original.txt",
+              "last_commit_id": "previous"
+            },
+            {
+              "action": "move",
+              "file_path": "empty.txt",
+              "previous_path": "other.txt",
+              "content": ""
+            }
+          ],
+          "author_name": "Author",
+          "author_email": "author@example.com"
+        },
+        "response": {
+          "id": "7b5c3cc8be40ee161ae89a06bba6229da1032a0c",
+          "short_id": "7b5c3cc8",
+          "title": "Batch",
+          "message": "Batch",
+          "author_name": "Author",
+          "author_email": "author@example.com",
+          "authored_date": "2026-12-02T10:00:00Z",
+          "committed_date": "2026-12-02T10:00:00Z",
+          "parent_ids": [
+            "previous"
+          ],
+          "web_url": "https://gitlab.example.com/commit"
+        }
+      }
+    ],
+    "expected": {
+      "/sha": "7b5c3cc8be40ee161ae89a06bba6229da1032a0c",
+      "/message": "Batch",
+      "/parentIds": [
+        "previous"
+      ],
+      "/authorName": "Author"
+    }
+  },
+  {
+    "name": "gitlab_close_issue",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "close"
+        },
+        "response": {
+          "iid": 7,
+          "title": "Example",
+          "state": "closed",
+          "web_url": "https://gitlab.example.com/issue",
+          "labels": [
+            "omitted"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "": {
+        "projectFullPath": "group/subgroup/project",
+        "iid": 7,
+        "title": "Example",
+        "state": "closed",
+        "webUrl": "https://gitlab.example.com/issue"
+      }
+    }
+  },
+  {
+    "name": "gitlab_reopen_issue",
+    "arguments": {
+      "projectFullPath": "group/subgroup/project",
+      "iid": 7
+    },
+    "steps": [
+      {
+        "method": "PUT",
+        "path": "/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7",
+        "body": {
+          "state_event": "reopen"
+        },
+        "response": {
+          "iid": 7,
+          "title": "Example",
+          "state": "opened",
+          "web_url": "https://gitlab.example.com/issue",
+          "labels": [
+            "omitted"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "": {
+        "projectFullPath": "group/subgroup/project",
+        "iid": 7,
+        "title": "Example",
+        "state": "opened",
+        "webUrl": "https://gitlab.example.com/issue"
+      }
+    }
   }
 ]

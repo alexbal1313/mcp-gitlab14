@@ -18,8 +18,8 @@
 
 ## What it is
 
-An MCP server for GitLab, built with Quarkus. It exposes **49 tools
-(34 read + 15 write)** over **Streamable HTTP** at `/mcp`. Write tools are
+An MCP server for GitLab, built with Quarkus. It exposes **54 tools
+(34 read + 20 write)** over **Streamable HTTP** at `/mcp`. Write tools are
 published only when `GITLAB_WRITE_ENABLED=true`.
 GraphQL is used where supported by the verified GitLab 14 schema;
 REST v4 covers the remaining operations.
@@ -70,7 +70,7 @@ The default URL is a placeholder, not a hosted service.
 |---|---|---|
 | `TOKEN_GITLAB` | Shared GitLab service token | Required |
 | `GITLAB_BASE_URI` | GitLab instance base URL | `https://gitlab.example.com` |
-| `GITLAB_WRITE_ENABLED` | Publish write tools (issues, merge requests, CI/CD) | `false` |
+| `GITLAB_WRITE_ENABLED` | Publish write tools (issues, merge requests, branches, commits, CI/CD) | `false` |
 | `QUARKUS_HTTP_PORT` | HTTP port | `8004` |
 | `QUARKUS_HTTP_HOST` | HTTP bind address | `0.0.0.0` |
 
@@ -269,7 +269,7 @@ Use tools only against projects the shared server token is authorized to access.
 | Members | `gitlab_list_project_members` | List direct and inherited project members with access levels | GraphQL | `projectFullPath`, `search`, `items`, `afterCursor` |
 | Server | `gitlab_server_info` | Get the GitLab version; verifies connectivity and the token | REST | — |
 
-### Write tools (15)
+### Write tools (20)
 
 Published only when `GITLAB_WRITE_ENABLED=true`.
 
@@ -280,6 +280,11 @@ Published only when `GITLAB_WRITE_ENABLED=true`.
 | Labels | `gitlab_modify_issue_labels` | Add or remove issue labels | REST | `projectFullPath`, `iid`, `action`, `labels` |
 | Assignees | `gitlab_assign_issue` | Replace all assignees; an empty array removes all | REST | `projectFullPath`, `iid`, `assignees` |
 | Milestones | `gitlab_assign_issue_milestone` | Assign or remove an issue milestone | REST | `projectFullPath`, `iid`, `milestone` |
+| Issues | `gitlab_close_issue` | Close an issue; repeated calls return its closed state | REST | `projectFullPath`, `iid` |
+| Issues | `gitlab_reopen_issue` | Reopen an issue; repeated calls return its opened state | REST | `projectFullPath`, `iid` |
+| Branches | `gitlab_create_branch` | Create a branch from a branch or commit SHA | REST | `projectFullPath`, `branchName`, `ref` |
+| Branches | `gitlab_delete_branch` | Delete one branch by name | REST | `projectFullPath`, `branchName` |
+| Commits | `gitlab_create_commit` | Create one atomic commit from ordered file actions in an existing branch | REST | `projectFullPath`, `branch`, `commitMessage`, `actions`, `authorName`, `authorEmail` |
 | Merge requests | `gitlab_create_merge_request` | Create a merge request | REST | `projectFullPath`, `sourceBranch`, `targetBranch`, `title`, `assignees`, `reviewers` |
 | Merge requests | `gitlab_update_merge_request` | Partially update title, description, state, target branch, assignees, reviewers | REST | `projectFullPath`, `iid`, `title`, `stateEvent`, `targetBranch` |
 | Merge requests | `gitlab_merge_merge_request` | Merge a merge request, optionally guarded by the expected HEAD SHA | REST | `projectFullPath`, `iid`, `sha`, `removeSourceBranch` |
@@ -331,7 +336,41 @@ and optional filters, for each tool.
   merge request that cannot be merged or a pipeline that cannot be canceled)
   are reported as `VALIDATION_ERROR`.
 - Write tools are disabled by default (`GITLAB_WRITE_ENABLED=false`). There are
-  no tools for deleting issues, branches, or merge requests.
+  no tools for deleting issues or merge requests. Branch deletion is supported;
+  GitLab prevents deleting the default or protected branches.
+
+### Repository writes and issue state
+
+All five new write tools require `GITLAB_WRITE_ENABLED=true` and a token with
+permission to change the target project. The flag is read at startup.
+
+- Branch creation accepts a source branch or commit SHA as `ref` and returns
+  the same branch model as branch reading, including `commit.sha`. Deletion
+  returns `{projectFullPath, branchName, deleted: true}` after GitLab confirms it.
+  An absent branch, including a repeated deletion, returns `NOT_FOUND`.
+- A commit targets an existing branch; the server checks that branch before
+  submitting one ordered atomic batch. Creating a branch together with the
+  commit, force pushes, copy, and chmod actions are not supported.
+- Each action requires `action` and `filePath`. Supported actions are `create`,
+  `update`, `delete`, and `move`. Create/update require `content`; an empty string
+  is valid. Delete forbids content. Move requires `previousPath`; omitting content
+  keeps the original bytes, while explicit empty content empties the moved file.
+- `encoding` is `text` (default) or `base64` and requires explicit content.
+  File paths must be relative to the repository root, without empty, dot, or
+  parent segments. Each path can appear only once across the batch, including
+  both paths of a move. Optional `lastCommitId` guards update/delete/move against
+  concurrent changes. Author name and email are independently optional.
+- Commit creation returns the normalized commit detail with a nonempty `sha`.
+  Unexpected success statuses or unconfirmed branch/commit results produce
+  `GITLAB_ERROR`.
+- Close/reopen take a full project path and an integer issue `iid` from 1 to
+  2,147,483,647. They change only the issue state and return exactly
+  `projectFullPath`, `iid`, `title`, `state`, and `webUrl`. The state is `closed`
+  or `opened`, respectively. Repeating an operation on an issue already in the
+  requested state is successful when GitLab confirms that state and IID.
+- A timeout does not establish whether a write happened. Before retrying,
+  read the branch/history or issue state and check the result. The server
+  does not automatically retry commit creation after a timeout.
 
 ### Example tool calls
 
@@ -366,6 +405,68 @@ ask for approval before writing):
     "description": "The unit job fails on the main branch.",
     "labels": ["bug"]
   }
+}
+```
+
+Branch creation and deletion use these parameter objects:
+
+```json
+{
+  "name": "gitlab_create_branch",
+  "arguments": {
+    "projectFullPath": "team/project",
+    "branchName": "feature/example",
+    "ref": "main"
+  }
+}
+```
+
+```json
+{
+  "name": "gitlab_delete_branch",
+  "arguments": {
+    "projectFullPath": "team/project",
+    "branchName": "feature/example"
+  }
+}
+```
+
+Submit the following batch while the target branch exists. All actions become
+one commit or GitLab rejects the whole batch. Each referenced file must satisfy
+the action's preconditions (for example, an update targets an existing file):
+
+```json
+{
+  "name": "gitlab_create_commit",
+  "arguments": {
+    "projectFullPath": "team/project",
+    "branch": "feature/example",
+    "commitMessage": "Update project documents",
+    "actions": [
+      {"action": "create", "filePath": "new.txt", "content": "New file\n"},
+      {"action": "update", "filePath": "README.md", "content": "Updated overview\n"},
+      {"action": "move", "filePath": "docs/guide.txt", "previousPath": "guide.txt"},
+      {"action": "delete", "filePath": "obsolete.txt"}
+    ],
+    "authorName": "Example Author",
+    "authorEmail": "author@example.com"
+  }
+}
+```
+
+Close or reopen an issue without adding a separate comment:
+
+```json
+{
+  "name": "gitlab_close_issue",
+  "arguments": {"projectFullPath": "team/project", "iid": 7}
+}
+```
+
+```json
+{
+  "name": "gitlab_reopen_issue",
+  "arguments": {"projectFullPath": "team/project", "iid": 7}
 }
 ```
 
@@ -417,8 +518,10 @@ whole and paginated locally; upstream diff limits can still truncate results.
 ```
 
 This compiles the application, runs unit and HTTP integration tests, and builds
-the JVM package. Tests cover all 49 tools through the real MCP endpoint;
+the JVM package. Tests cover all 54 tools through the real MCP endpoint;
 only the external GitLab API is replaced. No real GitLab token is required.
+The suite includes branch and commit validation, issue state transitions,
+raw argument types, both write flag settings, and malformed GitLab responses.
 Both GitLab clients are also tested against trusted and untrusted HTTPS.
 
 For the full Maven verification lifecycle:
@@ -522,9 +625,9 @@ scripted GitLab API (no real GitLab credentials or writes):
 ./mvnw test -Dtest=DockerSmokeTest -Ddocker.smoke=true
 ```
 
-The test enables write tools, initializes MCP, checks all 49 advertised tools,
-performs a read and an issue creation through the packaged application, then
-removes its container.
+The test enables write tools, initializes MCP, checks all 54 advertised tools,
+performs a read, creates an issue, and reopens it through the packaged
+application, then removes its container.
 Compose uses the stable image name `mcp-gitlab14:local`, regardless of the clone directory.
 The test requires Docker and this already built image;
 use `-Ddocker.image=your-image` for another image name. It is not a live GitLab

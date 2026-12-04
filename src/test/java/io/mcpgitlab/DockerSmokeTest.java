@@ -35,13 +35,17 @@ class DockerSmokeTest {
                 waitForStartup(endpoint);
                 try (var client = new McpTestClient(endpoint)) {
                     client.initialize();
-                    client.verifiedTools();
+                    assertEquals(54, client.verifiedTools().size());
                     gitlab.script(JSON.readTree("""
                             [{"method":"GET","path":"/api/v4/projects/team%2Fproject/repository/tags",
                               "response":[{"name":"v1","target":"abc","message":"Release","protected":true}]},
                              {"method":"POST","path":"/api/v4/projects/team%2Fproject/issues",
                               "body":{"title":"Smoke test"},"status":201,
-                              "response":{"iid":3,"title":"Smoke test","labels":[],"milestone":null}}]
+                              "response":{"iid":3,"title":"Smoke test","labels":[],"milestone":null}},
+                             {"method":"PUT","path":"/api/v4/projects/team%2Fproject/issues/3",
+                              "body":{"state_event":"reopen"},
+                              "response":{"iid":3,"title":"Smoke test","state":"opened",
+                                          "web_url":"https://gitlab.example.com/team/project/-/issues/3"}}]
                             """));
                     JsonNode read = client.call("gitlab_list_tags", Map.of("projectFullPath", "team/project"));
                     assertFalse(read.path("isError").asBoolean(), read::toString);
@@ -50,7 +54,11 @@ class DockerSmokeTest {
                             Map.of("projectFullPath", "team/project", "title", "Smoke test"));
                     assertFalse(write.path("isError").asBoolean(), write::toString);
                     assertEquals(3, write.at("/structuredContent/iid").asInt());
-                    gitlab.verify(2);
+                    JsonNode reopened = client.call("gitlab_reopen_issue",
+                            Map.of("projectFullPath", "team/project", "iid", 3));
+                    assertFalse(reopened.path("isError").asBoolean(), reopened::toString);
+                    assertEquals("opened", reopened.at("/structuredContent/state").asText());
+                    gitlab.verify(3);
                 }
             } finally {
                 docker("rm", "--force", container);

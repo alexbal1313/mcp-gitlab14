@@ -83,8 +83,8 @@ public class GitLabStub implements AutoCloseable {
                     failures.add(exception.toString());
                 }
             }
-            exchange.sendResponseHeaders(status, response.length);
-            exchange.getResponseBody().write(response);
+            exchange.sendResponseHeaders(status, status == 204 ? -1 : response.length);
+            if (status != 204) exchange.getResponseBody().write(response);
             exchange.close();
         });
         server.start();

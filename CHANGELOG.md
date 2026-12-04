@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- Add branch creation and deletion tools, including full branch-name URL encoding
+  and confirmation of the created branch and commit SHA.
+- Add atomic batch commits in existing branches with create, update, delete, and
+  move actions, text/base64 content, optional authors, and last-commit guards.
+- Add issue closing and reopening with raw argument validation and confirmed
+  state results; repeated calls support issues already in the target state.
+- Gate all five new tools behind the existing write flag: 54 tools in total
+  (34 read and 20 write) when enabled; 34 read tools when disabled.
+- Extend service and MCP contract test scenarios, fixtures, and Docker smoke
+  expectations; update usage examples and repository write documentation.
+
 ## 0.2.1
 
 ### Changed
