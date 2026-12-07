@@ -51,7 +51,7 @@ class BranchWriteTest {
         server.createContext("/", this::handle);
         server.start();
         service.objectMapper = new ObjectMapper();
-        service.privateToken = "test-token";
+        service.tokenProvider = GitLabTokenProvider.service("test-token");
         service.gitLabRestWriteClient = new LocalRestClient("http://127.0.0.1:" + server.getAddress().getPort());
     }
 

@@ -15,11 +15,18 @@ class McpTestClient implements AutoCloseable {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
     private final URI endpoint;
+    private final Map<String, String> headers;
     private String session;
     private int id;
 
     McpTestClient(URI endpoint) {
+        this(endpoint, Map.of());
+    }
+
+    /** Client that adds the given HTTP headers to every request (for example {@code Authorization}). */
+    McpTestClient(URI endpoint, Map<String, String> headers) {
         this.endpoint = endpoint;
+        this.headers = headers;
     }
 
     void initialize() throws Exception {
@@ -44,6 +51,7 @@ class McpTestClient implements AutoCloseable {
                 .header("MCP-Protocol-Version", "2025-06-18")
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(message)));
         if (session != null) builder.header("Mcp-Session-Id", session);
+        headers.forEach(builder::header);
         var response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
         session = response.headers().firstValue("Mcp-Session-Id").orElse(session);
         assertTrue(response.statusCode() == 200 || response.statusCode() == 202,

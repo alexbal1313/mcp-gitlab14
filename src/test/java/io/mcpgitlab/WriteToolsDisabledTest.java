@@ -3,6 +3,7 @@ package io.mcpgitlab;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.mcpgitlab.controller.McpWriteTools;
+import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code tools/call} for them is rejected at the MCP protocol level before reaching GitLab.
  */
 @QuarkusTest
+@QuarkusTestResource(GitLabTestResource.class)
 @TestProfile(WriteToolsDisabledTest.WriteDisabled.class)
 class WriteToolsDisabledTest {
     private static final ObjectMapper JSON = new ObjectMapper();

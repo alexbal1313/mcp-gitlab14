@@ -18,6 +18,10 @@ class JobLogTest {
 
     private final GitLabReadService service = new GitLabReadService();
 
+    {
+        service.tokenProvider = GitLabTokenProvider.service("test-token");
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String, Object> jobLog(String body, int limit, int status) throws Exception {
         Method method = GitLabReadService.class.getDeclaredMethod("jobLog", String.class, int.class, int.class);

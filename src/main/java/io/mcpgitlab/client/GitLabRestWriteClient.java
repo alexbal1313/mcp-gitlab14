@@ -30,8 +30,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      * @param parameters alternating parameter name/value pairs; null values are omitted
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse postJson(String privateToken, String path, Object body, Object... parameters) {
-        return post(privateToken, path, body, parameters);
+    public RestResponse postJson(String token, String path, Object body, Object... parameters) {
+        return post(token, path, body, parameters);
     }
 
     /**
@@ -41,8 +41,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      * @param parameters alternating parameter name/value pairs; null values are omitted
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse putJson(String privateToken, String path, Object body, Object... parameters) {
-        return put(privateToken, path, body, parameters);
+    public RestResponse putJson(String token, String path, Object body, Object... parameters) {
+        return put(token, path, body, parameters);
     }
 
     /**
@@ -51,20 +51,20 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      * @param parameters alternating parameter name/value pairs; null values are omitted
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse deletePath(String privateToken, String path, Object... parameters) {
-        return delete(privateToken, path, parameters);
+    public RestResponse deletePath(String token, String path, Object... parameters) {
+        return delete(token, path, parameters);
     }
 
     /**
      * Creates a new issue
      *
-     * @param privateToken    - GitLab token
+     * @param token    - GitLab token
      * @param projectFullPath - full project path
      * @param title           - issue title
      * @param description     - issue body
      * @return
      */
-    public RestResponse createIssue(String privateToken, String projectFullPath, String title, String description, String[] labels, Integer milestoneId) {
+    public RestResponse createIssue(String token, String projectFullPath, String title, String description, String[] labels, Integer milestoneId) {
         HashMap<String, Object> body = new HashMap<>();
         body.put("title", title);
         if (description != null && !description.isBlank()) {
@@ -77,16 +77,16 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
             body.put("milestone_id", milestoneId);
         }
         return post(
-                privateToken,
+                token,
                 projectPath(projectFullPath) + "/issues",
                 body);
     }
 
-    public RestResponse createIssueNote(String privateToken, String projectFullPath, Integer iid, String body) {
+    public RestResponse createIssueNote(String token, String projectFullPath, Integer iid, String body) {
         HashMap<String, String> noteBody = new HashMap<>();
         noteBody.put("body", body);
         return post(
-                privateToken,
+                token,
                 projectPath(projectFullPath) + "/issues/" + iid + "/notes",
                 noteBody);
     }
@@ -94,18 +94,18 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
     /**
      * Adds or removes issue labels.
      *
-     * @param privateToken    - GitLab token
+     * @param token    - GitLab token
      * @param projectFullPath - full project path
      * @param iid             - project-scoped issue IID
      * @param action          - "add_labels" or "remove_labels"
      * @param labels          - comma-separated labels
      * @return GitLab HTTP response
      */
-    public RestResponse modifyIssueLabels(String privateToken, String projectFullPath, Integer iid, String action, String labels) {
+    public RestResponse modifyIssueLabels(String token, String projectFullPath, Integer iid, String action, String labels) {
         HashMap<String, String> body = new HashMap<>();
         body.put(action, labels);
         return put(
-                privateToken,
+                token,
                 projectPath(projectFullPath) + "/issues/" + iid,
                 body);
     }
@@ -113,17 +113,17 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
     /**
      * Replaces all issue assignees.
      *
-     * @param privateToken    - GitLab token
+     * @param token    - GitLab token
      * @param projectFullPath - full project path
      * @param iid             - project-scoped issue IID
      * @param assigneeIds     - assignee IDs; an empty list removes all assignees
      * @return GitLab HTTP response
      */
-    public RestResponse assignIssue(String privateToken, String projectFullPath, Integer iid, List<Integer> assigneeIds) {
+    public RestResponse assignIssue(String token, String projectFullPath, Integer iid, List<Integer> assigneeIds) {
         HashMap<String, Object> body = new HashMap<>();
         body.put("assignee_ids", assigneeIds);
         return put(
-                privateToken,
+                token,
                 projectPath(projectFullPath) + "/issues/" + iid,
                 body);
     }
@@ -131,17 +131,17 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
     /**
      * Assigns or removes an issue milestone.
      *
-     * @param privateToken    - GitLab token
+     * @param token    - GitLab token
      * @param projectFullPath - full project path
      * @param iid             - project-scoped issue IID
      * @param milestoneId     - milestone ID; null removes the milestone
      * @return GitLab HTTP response
      */
-    public RestResponse assignIssueMilestone(String privateToken, String projectFullPath, Integer iid, Integer milestoneId) {
+    public RestResponse assignIssueMilestone(String token, String projectFullPath, Integer iid, Integer milestoneId) {
         HashMap<String, Object> body = new HashMap<>();
         body.put("milestone_id", milestoneId);
         return put(
-                privateToken,
+                token,
                 projectPath(projectFullPath) + "/issues/" + iid,
                 body);
     }
@@ -151,8 +151,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse createMergeRequest(String privateToken, String projectFullPath, Map<String, Object> body) {
-        return post(privateToken, projectPath(projectFullPath) + "/merge_requests", body);
+    public RestResponse createMergeRequest(String token, String projectFullPath, Map<String, Object> body) {
+        return post(token, projectPath(projectFullPath) + "/merge_requests", body);
     }
 
     /**
@@ -160,8 +160,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse updateMergeRequest(String privateToken, String projectFullPath, int iid, Map<String, Object> body) {
-        return put(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid, body);
+    public RestResponse updateMergeRequest(String token, String projectFullPath, int iid, Map<String, Object> body) {
+        return put(token, projectPath(projectFullPath) + "/merge_requests/" + iid, body);
     }
 
     /**
@@ -169,8 +169,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse mergeMergeRequest(String privateToken, String projectFullPath, int iid, Map<String, Object> body) {
-        return put(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid + "/merge", body);
+    public RestResponse mergeMergeRequest(String token, String projectFullPath, int iid, Map<String, Object> body) {
+        return put(token, projectPath(projectFullPath) + "/merge_requests/" + iid + "/merge", body);
     }
 
     /**
@@ -178,8 +178,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse approveMergeRequest(String privateToken, String projectFullPath, int iid) {
-        return post(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid + "/approve", null);
+    public RestResponse approveMergeRequest(String token, String projectFullPath, int iid) {
+        return post(token, projectPath(projectFullPath) + "/merge_requests/" + iid + "/approve", null);
     }
 
     /**
@@ -187,8 +187,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse unapproveMergeRequest(String privateToken, String projectFullPath, int iid) {
-        return post(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid + "/unapprove", null);
+    public RestResponse unapproveMergeRequest(String token, String projectFullPath, int iid) {
+        return post(token, projectPath(projectFullPath) + "/merge_requests/" + iid + "/unapprove", null);
     }
 
     /**
@@ -196,8 +196,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse createMergeRequestNote(String privateToken, String projectFullPath, int iid, String body) {
-        return post(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid + "/notes", Map.of("body", body));
+    public RestResponse createMergeRequestNote(String token, String projectFullPath, int iid, String body) {
+        return post(token, projectPath(projectFullPath) + "/merge_requests/" + iid + "/notes", Map.of("body", body));
     }
 
     /**
@@ -205,8 +205,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse createPipeline(String privateToken, String projectFullPath, Map<String, Object> body) {
-        return post(privateToken, projectPath(projectFullPath) + "/pipeline", body);
+    public RestResponse createPipeline(String token, String projectFullPath, Map<String, Object> body) {
+        return post(token, projectPath(projectFullPath) + "/pipeline", body);
     }
 
     /**
@@ -214,8 +214,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse retryPipeline(String privateToken, String projectFullPath, int pipelineId) {
-        return post(privateToken, projectPath(projectFullPath) + "/pipelines/" + pipelineId + "/retry", null);
+    public RestResponse retryPipeline(String token, String projectFullPath, int pipelineId) {
+        return post(token, projectPath(projectFullPath) + "/pipelines/" + pipelineId + "/retry", null);
     }
 
     /**
@@ -223,8 +223,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse cancelPipeline(String privateToken, String projectFullPath, int pipelineId) {
-        return post(privateToken, projectPath(projectFullPath) + "/pipelines/" + pipelineId + "/cancel", null);
+    public RestResponse cancelPipeline(String token, String projectFullPath, int pipelineId) {
+        return post(token, projectPath(projectFullPath) + "/pipelines/" + pipelineId + "/cancel", null);
     }
 
     /**
@@ -232,8 +232,8 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse retryJob(String privateToken, String projectFullPath, int jobId) {
-        return post(privateToken, projectPath(projectFullPath) + "/jobs/" + jobId + "/retry", null);
+    public RestResponse retryJob(String token, String projectFullPath, int jobId) {
+        return post(token, projectPath(projectFullPath) + "/jobs/" + jobId + "/retry", null);
     }
 
     /**
@@ -241,69 +241,69 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse getMergeRequest(String privateToken, String projectFullPath, int iid) {
-        return get(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid);
+    public RestResponse getMergeRequest(String token, String projectFullPath, int iid) {
+        return get(token, projectPath(projectFullPath) + "/merge_requests/" + iid);
     }
 
     /**
      * Creates a branch from a branch or commit SHA.
      *
-     * @param privateToken GitLab access token
+     * @param token GitLab access token
      * @param projectFullPath full project path, including subgroups
      * @param branchName branch name
      * @param ref source branch or commit SHA
      * @return GitLab HTTP response
      */
-    public RestResponse createBranch(String privateToken, String projectFullPath, String branchName, String ref) {
-        return post(privateToken, projectPath(projectFullPath) + "/repository/branches", null,
+    public RestResponse createBranch(String token, String projectFullPath, String branchName, String ref) {
+        return post(token, projectPath(projectFullPath) + "/repository/branches", null,
                 "branch", branchName, "ref", ref);
     }
 
     /**
      * Deletes one branch by its full name.
      *
-     * @param privateToken GitLab access token
+     * @param token GitLab access token
      * @param projectFullPath full project path, including subgroups
      * @param branchName branch name
      * @return GitLab HTTP response
      */
-    public RestResponse deleteBranch(String privateToken, String projectFullPath, String branchName) {
-        return delete(privateToken, projectPath(projectFullPath) + "/repository/branches/" + encode(branchName));
+    public RestResponse deleteBranch(String token, String projectFullPath, String branchName) {
+        return delete(token, projectPath(projectFullPath) + "/repository/branches/" + encode(branchName));
     }
 
     /**
      * Creates one commit with ordered file actions in an existing branch.
      *
-     * @param privateToken GitLab access token
+     * @param token GitLab access token
      * @param projectFullPath full project path, including subgroups
      * @param body commit request body
      * @return GitLab HTTP response
      */
-    public RestResponse createCommit(String privateToken, String projectFullPath, Map<String, Object> body) {
-        return post(privateToken, projectPath(projectFullPath) + "/repository/commits", body);
+    public RestResponse createCommit(String token, String projectFullPath, Map<String, Object> body) {
+        return post(token, projectPath(projectFullPath) + "/repository/commits", body);
     }
 
     /**
      * Closes an issue and verifies the returned state.
      *
-     * @param privateToken GitLab access token
+     * @param token GitLab access token
      * @param projectFullPath full project path, including subgroups
      * @param iid positive project-scoped issue IID
      * @return GitLab HTTP response
      */
-    public RestResponse closeIssue(String privateToken, String projectFullPath, Integer iid) {
-        return put(privateToken, projectPath(projectFullPath) + "/issues/" + iid, Map.of("state_event", "close"));
+    public RestResponse closeIssue(String token, String projectFullPath, Integer iid) {
+        return put(token, projectPath(projectFullPath) + "/issues/" + iid, Map.of("state_event", "close"));
     }
 
     /**
      * Reopens an issue and verifies the returned state.
      *
-     * @param privateToken GitLab access token
+     * @param token GitLab access token
      * @param projectFullPath full project path, including subgroups
      * @param iid positive project-scoped issue IID
      * @return GitLab HTTP response
      */
-    public RestResponse reopenIssue(String privateToken, String projectFullPath, Integer iid) {
-        return put(privateToken, projectPath(projectFullPath) + "/issues/" + iid, Map.of("state_event", "reopen"));
+    public RestResponse reopenIssue(String token, String projectFullPath, Integer iid) {
+        return put(token, projectPath(projectFullPath) + "/issues/" + iid, Map.of("state_event", "reopen"));
     }
 }

@@ -21,6 +21,7 @@ class WriteExpansionTest {
 
     WriteExpansionTest() {
         service.objectMapper = new ObjectMapper();
+        service.tokenProvider = GitLabTokenProvider.service("test-token");
     }
 
     private String code(int status, String body) {
@@ -47,7 +48,7 @@ class WriteExpansionTest {
         assertEquals("VALIDATION_ERROR", code(400, null));
         assertEquals("VALIDATION_ERROR", code(422, null));
         assertEquals("NOT_FOUND", code(404, null));
-        assertEquals("ACCESS_DENIED", code(401, null));
+        assertEquals("AUTH_FAILED", code(401, null));
         assertEquals("ACCESS_DENIED", code(403, null));
         assertEquals("GITLAB_ERROR", code(500, null));
     }

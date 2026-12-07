@@ -44,7 +44,7 @@ class IssueCloseTest {
         server.createContext("/", this::handle);
         server.start();
         service.objectMapper = new ObjectMapper();
-        service.privateToken = "test-token";
+        service.tokenProvider = GitLabTokenProvider.service("test-token");
         service.gitLabRestWriteClient = new LocalRestClient("http://127.0.0.1:" + server.getAddress().getPort());
     }
 
@@ -69,7 +69,7 @@ class IssueCloseTest {
         assertEquals(expected, repeated.structuredContent());
 
         Request close = new Request("PUT", URI.create("/api/v4/projects/group%2Fsubgroup%2Fproject/issues/7"),
-                "test-token", "{\"state_event\":\"close\"}");
+                "Bearer test-token", "{\"state_event\":\"close\"}");
         assertEquals(List.of(close, close), List.copyOf(requests));
     }
 
@@ -87,10 +87,10 @@ class IssueCloseTest {
 
     @Test
     void mapsGitLabErrorsWithoutRetry() {
-        for (int status : List.of(401, 403)) {
-            response = new Response(status, "{\"message\":\"Forbidden\"}");
-            assertError("ACCESS_DENIED", service.closeIssue(PROJECT, IID));
-        }
+        response = new Response(401, "{\"message\":\"401 Unauthorized\"}");
+        assertError("AUTH_FAILED", service.closeIssue(PROJECT, IID));
+        response = new Response(403, "{\"message\":\"Forbidden\"}");
+        assertError("ACCESS_DENIED", service.closeIssue(PROJECT, IID));
         response = new Response(404, "{\"message\":\"Issue Not Found\"}");
         assertError("NOT_FOUND", service.closeIssue(PROJECT, IID));
         assertEquals(3, requests.size());
@@ -115,7 +115,7 @@ class IssueCloseTest {
         try (exchange) {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             requests.add(new Request(exchange.getRequestMethod(), exchange.getRequestURI(),
-                    exchange.getRequestHeaders().getFirst("PRIVATE-TOKEN"), body));
+                    exchange.getRequestHeaders().getFirst("Authorization"), body));
             Response current = response;
             if (current == null) {
                 exchange.sendResponseHeaders(500, -1);

@@ -62,7 +62,7 @@ class CommitWriteTest {
         server.start();
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort();
         service.objectMapper = json;
-        service.privateToken = "test-token";
+        service.tokenProvider = GitLabTokenProvider.service("test-token");
         service.gitLabRestReadClient = new LocalReadClient(endpoint);
         service.gitLabRestWriteClient = new LocalWriteClient(endpoint);
     }

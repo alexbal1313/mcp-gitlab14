@@ -17,10 +17,10 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse searchIssues(String privateToken, String query, String state, String authorUsername,
+    public RestResponse searchIssues(String token, String query, String state, String authorUsername,
                                      String assigneeUsername, String labels, String updatedAfter, String updatedBefore,
                                      String milestone, String createdAfter, String createdBefore, int items, Integer page, String orderBy, String sort) {
-        return get(privateToken, "/api/v4/issues", "scope", "all", "search", query, "state", state, "author_username", authorUsername,
+        return get(token, "/api/v4/issues", "scope", "all", "search", query, "state", state, "author_username", authorUsername,
                 "assignee_username", assigneeUsername, "labels", labels, "updated_after", updatedAfter,
                 "updated_before", updatedBefore, "milestone", milestone, "created_after", createdAfter, "created_before", createdBefore,
                 "per_page", items, "page", page, "order_by", orderBy, "sort", sort);
@@ -31,10 +31,10 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse searchMergeRequests(String privateToken, String query, String state, String authorUsername,
+    public RestResponse searchMergeRequests(String token, String query, String state, String authorUsername,
                                             String assigneeUsername, String labels, String updatedAfter, String updatedBefore,
                                             String milestone, String createdAfter, String createdBefore, int items, Integer page, String orderBy, String sort) {
-        return get(privateToken, "/api/v4/merge_requests", "scope", "all", "search", query, "state", state, "author_username", authorUsername,
+        return get(token, "/api/v4/merge_requests", "scope", "all", "search", query, "state", state, "author_username", authorUsername,
                 "assignee_username", assigneeUsername, "labels", labels, "updated_after", updatedAfter,
                 "updated_before", updatedBefore, "milestone", milestone, "created_after", createdAfter, "created_before", createdBefore,
                 "per_page", items, "page", page, "order_by", orderBy, "sort", sort);
@@ -45,8 +45,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse searchCode(String privateToken, String projectFullPath, String query, String ref, int items) {
-        return get(privateToken, projectPath(projectFullPath) + "/search", "scope", "blobs", "search", query, "ref", ref,
+    public RestResponse searchCode(String token, String projectFullPath, String query, String ref, int items) {
+        return get(token, projectPath(projectFullPath) + "/search", "scope", "blobs", "search", query, "ref", ref,
                 "per_page", items);
     }
 
@@ -55,8 +55,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse getProject(String privateToken, String projectFullPath) {
-        return get(privateToken, projectPath(projectFullPath));
+    public RestResponse getProject(String token, String projectFullPath) {
+        return get(token, projectPath(projectFullPath));
     }
 
     /**
@@ -80,9 +80,9 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse listCommits(String privateToken, String projectFullPath, String refName, String since, String until,
+    public RestResponse listCommits(String token, String projectFullPath, String refName, String since, String until,
                                     int items, Integer page) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/commits", "ref_name", refName,
+        return get(token, projectPath(projectFullPath) + "/repository/commits", "ref_name", refName,
                 "since", since, "until", until, "per_page", items, "page", page);
     }
 
@@ -91,8 +91,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse getCommit(String privateToken, String projectFullPath, String sha) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/commits/" + encode(sha));
+    public RestResponse getCommit(String token, String projectFullPath, String sha) {
+        return get(token, projectPath(projectFullPath) + "/repository/commits/" + encode(sha));
     }
 
     /**
@@ -100,8 +100,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse getCommitDiff(String privateToken, String projectFullPath, String sha) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/commits/" + encode(sha) + "/diff");
+    public RestResponse getCommitDiff(String token, String projectFullPath, String sha) {
+        return get(token, projectPath(projectFullPath) + "/repository/commits/" + encode(sha) + "/diff");
     }
 
     /**
@@ -109,8 +109,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse getMergeRequestChanges(String privateToken, String projectFullPath, int iid) {
-        return get(privateToken, projectPath(projectFullPath) + "/merge_requests/" + iid + "/changes");
+    public RestResponse getMergeRequestChanges(String token, String projectFullPath, int iid) {
+        return get(token, projectPath(projectFullPath) + "/merge_requests/" + iid + "/changes");
     }
 
     /**
@@ -118,8 +118,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse listTags(String privateToken, String projectFullPath, int items, Integer page) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/tags", "per_page", items, "page", page);
+    public RestResponse listTags(String token, String projectFullPath, int items, Integer page) {
+        return get(token, projectPath(projectFullPath) + "/repository/tags", "per_page", items, "page", page);
     }
 
     /**
@@ -127,8 +127,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse listLabels(String privateToken, String projectFullPath, int items, Integer page) {
-        return get(privateToken, projectPath(projectFullPath) + "/labels", "per_page", items, "page", page);
+    public RestResponse listLabels(String token, String projectFullPath, int items, Integer page) {
+        return get(token, projectPath(projectFullPath) + "/labels", "per_page", items, "page", page);
     }
 
     /**
@@ -136,8 +136,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse getTag(String privateToken, String projectFullPath, String tagName) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/tags/" + encode(tagName));
+    public RestResponse getTag(String token, String projectFullPath, String tagName) {
+        return get(token, projectPath(projectFullPath) + "/repository/tags/" + encode(tagName));
     }
 
     /**
@@ -145,9 +145,9 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse listRepositoryTree(String privateToken, String projectFullPath, String path, String ref,
+    public RestResponse listRepositoryTree(String token, String projectFullPath, String path, String ref,
                                            boolean recursive, int items, Integer page) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/tree", "path", path, "ref", ref,
+        return get(token, projectPath(projectFullPath) + "/repository/tree", "path", path, "ref", ref,
                 "recursive", recursive, "per_page", items, "page", page);
     }
 
@@ -156,8 +156,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse listBranches(String privateToken, String projectFullPath, String search, int items, Integer page) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/branches", "search", search,
+    public RestResponse listBranches(String token, String projectFullPath, String search, int items, Integer page) {
+        return get(token, projectPath(projectFullPath) + "/repository/branches", "search", search,
                 "per_page", items, "page", page);
     }
 
@@ -166,8 +166,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse getBranch(String privateToken, String projectFullPath, String branchName) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/branches/" + encode(branchName));
+    public RestResponse getBranch(String token, String projectFullPath, String branchName) {
+        return get(token, projectPath(projectFullPath) + "/repository/branches/" + encode(branchName));
     }
 
     /**
@@ -175,8 +175,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse compare(String privateToken, String projectFullPath, String from, String to) {
-        return get(privateToken, projectPath(projectFullPath) + "/repository/compare", "from", from, "to", to);
+    public RestResponse compare(String token, String projectFullPath, String from, String to) {
+        return get(token, projectPath(projectFullPath) + "/repository/compare", "from", from, "to", to);
     }
 
     /**
@@ -184,8 +184,19 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse version(String privateToken) {
-        return get(privateToken, "/api/v4/version");
+    public RestResponse version(String token) {
+        return get(token, "/api/v4/version");
+    }
+
+    /**
+     * Returns the current token owner; used to verify the token before GraphQL:
+     * GitLab GraphQL runs a query with an invalid token anonymously, without HTTP 401.
+     *
+     * @param token GitLab token
+     * @return GitLab {@code GET /api/v4/user} HTTP response
+     */
+    public RestResponse currentUser(String token) {
+        return get(token, "/api/v4/user");
     }
 
     /**
@@ -193,9 +204,9 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse listActiveProjects(String privateToken, String lastActivityAfter,
+    public RestResponse listActiveProjects(String token, String lastActivityAfter,
                                            String lastActivityBefore, int items, Integer page) {
-        return get(privateToken, "/api/v4/projects", "last_activity_after", lastActivityAfter,
+        return get(token, "/api/v4/projects", "last_activity_after", lastActivityAfter,
                 "last_activity_before", lastActivityBefore, "order_by", "last_activity_at", "sort", "desc",
                 "per_page", items, "page", page);
     }
@@ -205,8 +216,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response: job log as text
      */
-    public RestResponse getJobTrace(String privateToken, String projectFullPath, int jobId) {
-        return get(privateToken, projectPath(projectFullPath) + "/jobs/" + jobId + "/trace");
+    public RestResponse getJobTrace(String token, String projectFullPath, int jobId) {
+        return get(token, projectPath(projectFullPath) + "/jobs/" + jobId + "/trace");
     }
 
     /**
@@ -214,8 +225,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response without logging unfiltered data
      */
-    public RestResponse searchUsers(String privateToken, String userName, int items, Integer page) {
-        return get(privateToken, "/api/v4/search", "scope", "users", "search", userName, "per_page", items, "page", page);
+    public RestResponse searchUsers(String token, String userName, int items, Integer page) {
+        return get(token, "/api/v4/search", "scope", "users", "search", userName, "per_page", items, "page", page);
     }
 
     /**
@@ -223,8 +234,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response: milestone list
      */
-    public RestResponse listProjectMilestones(String privateToken, String projectFullPath, int items, Integer page) {
-        return get(privateToken, projectPath(projectFullPath) + "/milestones", "per_page", items, "page", page);
+    public RestResponse listProjectMilestones(String token, String projectFullPath, int items, Integer page) {
+        return get(token, projectPath(projectFullPath) + "/milestones", "per_page", items, "page", page);
     }
 
     /**
@@ -232,8 +243,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
      *
      * @return GitLab HTTP response: a single-user list
      */
-    public RestResponse getUserByUsername(String privateToken, String username) {
-        return get(privateToken, "/api/v4/users", "username", username);
+    public RestResponse getUserByUsername(String token, String username) {
+        return get(token, "/api/v4/users", "username", username);
     }
 
 }

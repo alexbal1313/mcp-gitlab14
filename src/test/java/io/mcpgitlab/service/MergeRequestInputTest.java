@@ -46,6 +46,7 @@ class MergeRequestInputTest {
 
     MergeRequestInputTest() {
         service.objectMapper = new ObjectMapper();
+        service.tokenProvider = GitLabTokenProvider.service("test-token");
         service.gitLabRestWriteClient = client;
     }
 

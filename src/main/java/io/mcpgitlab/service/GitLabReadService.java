@@ -135,7 +135,7 @@ public class GitLabReadService extends GitLabServiceBase {
             validateDate(updatedBefore);
             validateDate(createdAfter);
             validateDate(createdBefore);
-            return restPage(restClient.searchIssues(privateToken, optional(query), optional(state), optional(authorUsername),
+            return restPage(restClient.searchIssues(token(), optional(query), optional(state), optional(authorUsername),
                     optional(assigneeUsername), optional(labels), optional(updatedAfter), optional(updatedBefore), optional(milestone),
                     optional(createdAfter), optional(createdBefore), limit, restPageNumber(afterCursor), "updated_at", "desc"), this::issueList);
         });
@@ -225,7 +225,7 @@ public class GitLabReadService extends GitLabServiceBase {
             validateDate(updatedBefore);
             validateDate(createdAfter);
             validateDate(createdBefore);
-            return restPage(restClient.searchMergeRequests(privateToken, optional(query), optional(state), optional(authorUsername),
+            return restPage(restClient.searchMergeRequests(token(), optional(query), optional(state), optional(authorUsername),
                     optional(assigneeUsername), optional(labels), optional(updatedAfter), optional(updatedBefore), optional(milestone),
                     optional(createdAfter), optional(createdBefore), limit,
                     restPageNumber(afterCursor), "updated_at", "desc"), this::mergeRequestList);
@@ -241,12 +241,12 @@ public class GitLabReadService extends GitLabServiceBase {
         return execute(() -> {
             validateProject(projectFullPath);
             required(query, "query");
-            Map<String, Object> project = restObject(restClient.getProject(privateToken, projectFullPath));
+            Map<String, Object> project = restObject(restClient.getProject(token(), projectFullPath));
             String usedRef = optional(ref);
             if (usedRef == null) {
                 usedRef = required((String) value(project, "defaultBranch"), "defaultBranch");
             }
-            return codeSearchResult(restClient.searchCode(privateToken, projectFullPath, codeSearchQuery(query, path, extension), usedRef,
+            return codeSearchResult(restClient.searchCode(token(), projectFullPath, codeSearchQuery(query, path, extension), usedRef,
                     CODE_SEARCH_ITEMS), project, projectFullPath, usedRef);
         });
     }
@@ -299,7 +299,7 @@ public class GitLabReadService extends GitLabServiceBase {
             validateProject(projectFullPath);
             validateDate(since);
             validateDate(until);
-            return restPage(restClient.listCommits(privateToken, projectFullPath, optional(refName), optional(since),
+            return restPage(restClient.listCommits(token(), projectFullPath, optional(refName), optional(since),
                     optional(until), limit, restPageNumber(afterCursor)), this::commitList);
         });
     }
@@ -313,7 +313,7 @@ public class GitLabReadService extends GitLabServiceBase {
         return execute(() -> {
             validateProject(projectFullPath);
             required(sha, "sha");
-            return commitDetail(restObject(restClient.getCommit(privateToken, projectFullPath, sha)));
+            return commitDetail(restObject(restClient.getCommit(token(), projectFullPath, sha)));
         });
     }
 
@@ -327,7 +327,7 @@ public class GitLabReadService extends GitLabServiceBase {
             int limit = pageSize(items);
             validateProject(projectFullPath);
             required(sha, "sha");
-            return diffPage(restArray(restClient.getCommitDiff(privateToken, projectFullPath, sha)), limit,
+            return diffPage(restArray(restClient.getCommitDiff(token(), projectFullPath, sha)), limit,
                     restPageNumber(afterCursor), false);
         });
     }
@@ -342,7 +342,7 @@ public class GitLabReadService extends GitLabServiceBase {
             int limit = pageSize(items);
             validateProject(projectFullPath);
             validateIid(iid);
-            Map<String, Object> changes = restObject(restClient.getMergeRequestChanges(privateToken, projectFullPath, iid));
+            Map<String, Object> changes = restObject(restClient.getMergeRequestChanges(token(), projectFullPath, iid));
             return diffPage(objects(changes.get("changes")), limit, restPageNumber(afterCursor),
                     Boolean.TRUE.equals(value(changes, "overflow")));
         });
@@ -356,7 +356,7 @@ public class GitLabReadService extends GitLabServiceBase {
     public ToolResponse listTags(String projectFullPath, Integer items, String afterCursor) {
         return execute(() -> {
             validateProject(projectFullPath);
-            return restPage(restClient.listTags(privateToken, projectFullPath, pageSize(items), restPageNumber(afterCursor)), this::tagList);
+            return restPage(restClient.listTags(token(), projectFullPath, pageSize(items), restPageNumber(afterCursor)), this::tagList);
         });
     }
 
@@ -369,7 +369,7 @@ public class GitLabReadService extends GitLabServiceBase {
         return execute(() -> {
             validateProject(projectFullPath);
             required(tagName, "tagName");
-            return tagDetail(restObject(restClient.getTag(privateToken, projectFullPath, tagName)));
+            return tagDetail(restObject(restClient.getTag(token(), projectFullPath, tagName)));
         });
     }
 
@@ -381,7 +381,7 @@ public class GitLabReadService extends GitLabServiceBase {
     public ToolResponse listProjectLabels(String projectFullPath, Integer items, String afterCursor) {
         return execute(() -> {
             validateProject(projectFullPath);
-            return restPage(restClient.listLabels(privateToken, projectFullPath, pageSize(items), restPageNumber(afterCursor)), this::labelList);
+            return restPage(restClient.listLabels(token(), projectFullPath, pageSize(items), restPageNumber(afterCursor)), this::labelList);
         });
     }
 
@@ -393,7 +393,7 @@ public class GitLabReadService extends GitLabServiceBase {
     public ToolResponse listProjectMilestones(String projectFullPath, Integer items, String afterCursor) {
         return execute(() -> {
             validateProject(projectFullPath);
-            return restPage(restClient.listProjectMilestones(privateToken, projectFullPath, pageSize(items), restPageNumber(afterCursor)), this::milestoneList);
+            return restPage(restClient.listProjectMilestones(token(), projectFullPath, pageSize(items), restPageNumber(afterCursor)), this::milestoneList);
         });
     }
 
@@ -407,7 +407,7 @@ public class GitLabReadService extends GitLabServiceBase {
         return execute(() -> {
             int limit = pageSize(items);
             validateProject(projectFullPath);
-            return restPage(restClient.listRepositoryTree(privateToken, projectFullPath, optional(path), optional(ref),
+            return restPage(restClient.listRepositoryTree(token(), projectFullPath, optional(path), optional(ref),
                     Boolean.TRUE.equals(recursive), limit, restPageNumber(afterCursor)), this::treeEntry);
         });
     }
@@ -421,7 +421,7 @@ public class GitLabReadService extends GitLabServiceBase {
         return execute(() -> {
             int limit = pageSize(items);
             validateProject(projectFullPath);
-            return restPage(restClient.listBranches(privateToken, projectFullPath, optional(search), limit,
+            return restPage(restClient.listBranches(token(), projectFullPath, optional(search), limit,
                     restPageNumber(afterCursor)), this::branchList);
         });
     }
@@ -435,7 +435,7 @@ public class GitLabReadService extends GitLabServiceBase {
         return execute(() -> {
             validateProject(projectFullPath);
             required(branchName, "branchName");
-            return branchDetail(restObject(restClient.getBranch(privateToken, projectFullPath, branchName)));
+            return branchDetail(restObject(restClient.getBranch(token(), projectFullPath, branchName)));
         });
     }
 
@@ -450,7 +450,7 @@ public class GitLabReadService extends GitLabServiceBase {
             validateProject(projectFullPath);
             required(from, "from");
             required(to, "to");
-            return compareResult(restObject(restClient.compare(privateToken, projectFullPath, from, to)), limit);
+            return compareResult(restObject(restClient.compare(token(), projectFullPath, from, to)), limit);
         });
     }
 
@@ -515,13 +515,13 @@ public class GitLabReadService extends GitLabServiceBase {
      * @return `{ version, revision, baseUri }` or an MCP error
      */
     public ToolResponse serverInfo() {
-        return execute(() -> serverInfoResult(restObject(restClient.version(privateToken))));
+        return execute(() -> serverInfoResult(restObject(restClient.version(token()))));
     }
 
     public ToolResponse searchUsers(String userName, Integer items, String afterCursor) {
         return execute(() -> {
             required(userName, "userName");
-            return restPage(restClient.searchUsers(privateToken, userName, pageSize(items), restPageNumber(afterCursor)),
+            return restPage(restClient.searchUsers(token(), userName, pageSize(items), restPageNumber(afterCursor)),
                     result -> fields(result, "id", "username", "name", "state", "webUrl"));
         });
     }
@@ -539,7 +539,7 @@ public class GitLabReadService extends GitLabServiceBase {
             }
             validateDate(updatedAfter);
             validateDate(updatedBefore);
-            return restPage(restClient.listActiveProjects(privateToken, optional(updatedAfter), optional(updatedBefore),
+            return restPage(restClient.listActiveProjects(token(), optional(updatedAfter), optional(updatedBefore),
                     limit, restPageNumber(afterCursor)), this::activeProject);
         });
     }
@@ -701,7 +701,7 @@ public class GitLabReadService extends GitLabServiceBase {
             if (job.isEmpty()) {
                 throw new GitLabException("NOT_FOUND", "Job not found");
             }
-            GitLabRestClientBase.RestResponse response = restClient.getJobTrace(privateToken, projectFullPath,
+            GitLabRestClientBase.RestResponse response = restClient.getJobTrace(token(), projectFullPath,
                     ciNumericId(job.get("id")));
             if (response.status() == 404) {
                 throw new GitLabException("NOT_FOUND", "Job log not found");

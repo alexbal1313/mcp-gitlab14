@@ -68,19 +68,48 @@ The default URL is a placeholder, not a hosted service.
 
 | Environment variable | Purpose | Default |
 |---|---|---|
-| `TOKEN_GITLAB` | Shared GitLab service token | Required |
+| `TOKEN_GITLAB` | GitLab service token | Required in `service` mode (default); unused in `user` mode |
+| `GITLAB_AUTH_MODE` | GitLab authentication mode: `service` or `user` (see below) | `service` |
 | `GITLAB_BASE_URI` | GitLab instance base URL | `https://gitlab.example.com` |
 | `GITLAB_WRITE_ENABLED` | Publish write tools (issues, merge requests, branches, commits, CI/CD) | `false` |
 | `QUARKUS_HTTP_PORT` | HTTP port | `8004` |
 | `QUARKUS_HTTP_HOST` | HTTP bind address | `0.0.0.0` |
 
-The token is configured on the server, never passed as a tool argument.
-All callers use that token's permissions. The server does not configure
-MCP client authentication. Write tools are disabled by default: with
+In `service` mode, the token is configured on the server.
+In both modes, the token is never passed as a tool argument.
+In the default `service` mode all callers use that token's permissions.
+In `user` mode every call runs with the caller's own token (see below).
+The server does not configure MCP client authentication. Write tools are disabled by default: with
 `GITLAB_WRITE_ENABLED=false` they are absent from `tools/list` and calls to them
 are rejected. Enable them only when agents need to modify GitLab. Do not expose
 the server to untrusted networks; restrict access or use an authenticating reverse proxy.
 For local-only access, set `QUARKUS_HTTP_HOST=127.0.0.1`.
+
+### Authentication modes
+
+`GITLAB_AUTH_MODE` selects whose GitLab token authenticates server calls;
+it is read at startup and an invalid value stops the server.
+
+- `service` (default): every call uses the service token from `TOKEN_GITLAB`;
+  without it the server does not start.
+- `user`: every `tools/call` runs with the token taken from the
+  `Authorization: Bearer <token>` header of the MCP HTTP request that carried
+  the call. The server never stores the token; GitLab checks permissions
+  against the token owner's access rights. `initialize` and
+  `tools/list` work without a token, and the tool set depends only on
+  `GITLAB_WRITE_ENABLED`. A `tools/call` with a missing, empty, or malformed
+  Bearer authorization header is rejected with `CONNECTION_REQUIRED` before
+  GitLab is contacted; there is no fallback to the service token.
+
+In both modes the token is sent to GitLab as `Authorization: Bearer`. In
+`user` mode the token is verified with `GET /api/v4/user` before every
+GraphQL query, because GitLab runs GraphQL with an invalid token anonymously.
+Suitable tokens: GitLab OAuth application tokens, personal access tokens, and
+project/group access tokens.
+
+**Transport.** In `user` mode the caller's token travels client → MCP. Expose
+the MCP endpoint over HTTPS (for example behind an authenticating reverse proxy)
+or deploy it on a private network shared with its clients.
 
 ### HTTPS and private certificate authorities
 
@@ -493,8 +522,13 @@ Application errors return `result.isError: true` and a structured payload such a
 }
 ```
 
-Expected error codes are `VALIDATION_ERROR`, `NOT_FOUND`, `ACCESS_DENIED`, and
-`GITLAB_ERROR`. Unexpected runtime failures currently use `exception`.
+Expected error codes are `VALIDATION_ERROR`, `NOT_FOUND`, `ACCESS_DENIED`,
+`CONNECTION_REQUIRED`, `AUTH_FAILED`, and `GITLAB_ERROR`. A GitLab HTTP 401
+maps to `CONNECTION_REQUIRED` (with `details.reason: token_rejected`) in
+`user` mode and to `AUTH_FAILED` in `service` mode; a missing caller token in
+`user` mode gives `CONNECTION_REQUIRED` with `details.reason: missing_token`;
+403 maps to `ACCESS_DENIED` in both modes. Unexpected runtime failures
+currently use `exception`.
 MCP/framework validation errors may instead contain text-only tool errors;
 unknown tool names return a JSON-RPC error. Do not assume every failure has
 `structuredContent`, or that HTTP 200 means a successful tool execution.
