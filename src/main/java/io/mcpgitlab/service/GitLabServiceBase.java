@@ -9,6 +9,7 @@ import io.quarkiverse.mcp.server.ToolResponse;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.WebApplicationException;
+import org.jboss.logging.Logger;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import io.mcpgitlab.client.GitLabGraphQLClient;
@@ -42,8 +43,10 @@ public abstract class GitLabServiceBase {
     protected static final List<String> PIPELINE_STATUSES = List.of("created", "waiting_for_resource", "preparing",
             "pending", "running", "failed", "success", "canceled", "skipped", "manual", "scheduled");
 
-    @ConfigProperty(name = "gitlab.token")
-    protected String privateToken;
+    private static final Logger LOG = Logger.getLogger(GitLabServiceBase.class);
+
+    @Inject
+    protected GitLabTokenProvider tokenProvider;
 
     @ConfigProperty(name = "gitlab.base.uri")
     protected String baseUri;
@@ -68,7 +71,12 @@ public abstract class GitLabServiceBase {
         try {
             return structured(operation.get(), false);
         } catch (GitLabException exception) {
-            return structured(error(exception.code, exception.getMessage()), true);
+            logAuthFailure(exception);
+            Map<String, Object> error = error(exception.code, exception.getMessage());
+            if (exception.details != null) {
+                error.put("details", exception.details);
+            }
+            return structured(error, true);
         } catch (ProcessingException exception) {
             return structured(error("GITLAB_ERROR", "Failed to connect to GitLab (GraphQL)"), true);
         } catch (GitLabRestClientBase.GitLabRestException exception) {
@@ -76,6 +84,45 @@ public abstract class GitLabServiceBase {
         } catch (RuntimeException exception) {
             return structured(error("exception", exception.getClass().getSimpleName()), true);
         }
+    }
+
+    /**
+     * GitLab token for the current tool invocation.
+     *
+     * @return service token or the caller token from the MCP request
+     */
+    protected String token() {
+        return tokenProvider.token();
+    }
+
+    /**
+     * Writes a single WARN line about an authentication refusal: mode, operation,
+     * code, and reason. The token and user data never reach the line.
+     */
+    private void logAuthFailure(GitLabException exception) {
+        if (!"CONNECTION_REQUIRED".equals(exception.code) && !"AUTH_FAILED".equals(exception.code)) {
+            return;
+        }
+        LOG.warn(authFailureLogLine(tokenProvider.mode().value(), operationName(), exception));
+    }
+
+    static String authFailureLogLine(String mode, String operation, GitLabException exception) {
+        Object reason = exception.details == null ? null : exception.details.get("reason");
+        String text = GitLabTokenProvider.MISSING_TOKEN.equals(reason) ? "no token" : "GitLab returned 401";
+        return "GitLab auth refused: mode=" + mode + ", operation=" + operation + ", code=" + exception.code
+                + ", reason=" + text;
+    }
+
+    /**
+     * Name of the service method that called {@link #execute}; matches the tool
+     * ({@code closeIssue} → {@code gitlab_close_issue}).
+     */
+    private static String operationName() {
+        return StackWalker.getInstance().walk(frames -> frames
+                .filter(frame -> !frame.getClassName().equals(GitLabServiceBase.class.getName()))
+                .map(StackWalker.StackFrame::getMethodName)
+                .findFirst()
+                .orElse("unknown"));
     }
 
     /**
@@ -94,14 +141,18 @@ public abstract class GitLabServiceBase {
     }
 
     protected Map<String, Object> graphQL(String query, Map<String, Object> variables, String resultField) {
+        String currentToken = token();
+        if (tokenProvider.mode() == GitLabTokenProvider.AuthMode.USER) {
+            // GitLab GraphQL runs a query with an invalid token anonymously (HTTP 200), so the
+            // user token is verified over REST first: 401 → CONNECTION_REQUIRED/token_rejected.
+            ensureRestSuccess(restClient.currentUser(currentToken).status());
+        }
         Map<String, Object> response;
         try {
-            response = graphQLClient.execute(privateToken, new GraphQLRequest(query, variables));
+            response = graphQLClient.execute("Bearer " + currentToken, new GraphQLRequest(query, variables));
         } catch (WebApplicationException exception) {
-            try (var failure = exception.getResponse()) {
-                ensureRestSuccess(failure.getStatus());
-            }
-            throw exception;
+            ensureRestSuccess(exception.getResponse() == null ? 500 : exception.getResponse().getStatus());
+            throw new GitLabException("GITLAB_ERROR", "GitLab failed to execute the request");
         }
         if (response.get("errors") instanceof Collection<?> errors && !errors.isEmpty()) {
             throw graphQLError(errors);
@@ -192,7 +243,10 @@ public abstract class GitLabServiceBase {
         if (status == 404) {
             throw new GitLabException("NOT_FOUND", "Object not found");
         }
-        if (status == 401 || status == 403) {
+        if (status == 401) {
+            throw tokenProvider.unauthorized();
+        }
+        if (status == 403) {
             throw new GitLabException("ACCESS_DENIED", "GitLab denied access");
         }
         throw new GitLabException("GITLAB_ERROR", "GitLab returned error " + status);
@@ -217,7 +271,10 @@ public abstract class GitLabServiceBase {
         if (status == 404) {
             throw new GitLabException("NOT_FOUND", "Object not found: " + detail);
         }
-        if (status == 401 || status == 403) {
+        if (status == 401) {
+            throw tokenProvider.unauthorized();
+        }
+        if (status == 403) {
             throw new GitLabException("ACCESS_DENIED", "GitLab denied access");
         }
         // 405/406: the object is in an unsuitable state (MR not mergeable, pipeline/job not cancelable or retryable).
@@ -536,10 +593,16 @@ public abstract class GitLabServiceBase {
 
     protected static final class GitLabException extends RuntimeException {
         private final String code;
+        private final Map<String, Object> details;
 
         protected GitLabException(String code, String message) {
+            this(code, message, null);
+        }
+
+        protected GitLabException(String code, String message, Map<String, Object> details) {
             super(message);
             this.code = code;
+            this.details = details;
         }
     }
 }

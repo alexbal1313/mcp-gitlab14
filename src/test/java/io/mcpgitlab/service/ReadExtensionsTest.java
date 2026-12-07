@@ -104,7 +104,7 @@ class ReadExtensionsTest {
     @Test
     void serverInfoHasNoToken() {
         service.baseUri = "https://gitlab.example.com";
-        service.privateToken = "secret-token";
+        service.tokenProvider = GitLabTokenProvider.service("secret-token");
         Map<String, Object> result = service.serverInfoResult(Map.of("version", "14.10.3-ee", "revision", "d118e6c477f"));
         assertEquals(Map.of("version", "14.10.3-ee", "revision", "d118e6c477f", "baseUri", "https://gitlab.example.com"), result);
         assertTrue(result.values().stream().noneMatch("secret-token"::equals));

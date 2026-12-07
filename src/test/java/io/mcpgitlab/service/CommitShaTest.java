@@ -14,6 +14,10 @@ class CommitShaTest {
 
     private final GitLabReadService service = new GitLabReadService();
 
+    {
+        service.tokenProvider = GitLabTokenProvider.service("test-token");
+    }
+
     private static final Map<String, Object> REST_COMMIT = Map.of(
             "id", "0123456789abcdef0123456789abcdef01234567", "short_id", "01234567", "title", "init",
             "message", "init\n", "author_name", "Dev", "author_email", "dev@example.com",

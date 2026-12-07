@@ -37,8 +37,8 @@ public abstract class GitLabRestClientBase {
      * @param parameters alternating parameter name/value pairs; null values are omitted
      * @return GitLab HTTP response without logging unfiltered data
      */
-    protected RestResponse get(String privateToken, String path, Object... parameters) {
-        return send(request(privateToken, path, parameters).GET().build());
+    protected RestResponse get(String token, String path, Object... parameters) {
+        return send(request(token, path, parameters).GET().build());
     }
 
     /**
@@ -48,8 +48,8 @@ public abstract class GitLabRestClientBase {
      * @param parameters alternating parameter name/value pairs; null values are omitted
      * @return GitLab HTTP response without logging unfiltered data
      */
-    protected RestResponse post(String privateToken, String path, Object body, Object... parameters) {
-        HttpRequest.Builder builder = request(privateToken, path, parameters)
+    protected RestResponse post(String token, String path, Object body, Object... parameters) {
+        HttpRequest.Builder builder = request(token, path, parameters)
                 .header("Content-Type", "application/json");
         return send(builder.POST(bodyPublisher(body)).build());
     }
@@ -61,8 +61,8 @@ public abstract class GitLabRestClientBase {
      * @param parameters alternating parameter name/value pairs; null values are omitted
      * @return GitLab HTTP response without logging unfiltered data
      */
-    protected RestResponse put(String privateToken, String path, Object body, Object... parameters) {
-        HttpRequest.Builder builder = request(privateToken, path, parameters)
+    protected RestResponse put(String token, String path, Object body, Object... parameters) {
+        HttpRequest.Builder builder = request(token, path, parameters)
                 .header("Content-Type", "application/json");
         return send(builder.PUT(bodyPublisher(body)).build());
     }
@@ -73,13 +73,13 @@ public abstract class GitLabRestClientBase {
      * @param parameters alternating parameter name/value pairs; null values are omitted
      * @return GitLab HTTP response without logging unfiltered data
      */
-    protected RestResponse delete(String privateToken, String path, Object... parameters) {
-        return send(request(privateToken, path, parameters).DELETE().build());
+    protected RestResponse delete(String token, String path, Object... parameters) {
+        return send(request(token, path, parameters).DELETE().build());
     }
 
-    private HttpRequest.Builder request(String privateToken, String path, Object... parameters) {
+    private HttpRequest.Builder request(String token, String path, Object... parameters) {
         return HttpRequest.newBuilder(uri(path, parameters))
-                .header("PRIVATE-TOKEN", privateToken)
+                .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json");
     }
 

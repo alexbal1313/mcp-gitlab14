@@ -119,7 +119,7 @@ class GitLabTlsTest {
             var client = graphQL(server.url(), trusted);
             try {
                 assertEquals(Map.of("project", Map.of("id", 7)),
-                        client.execute("test-token", new GraphQLRequest("query Project { project { id } }")).get("data"));
+                        client.execute("Bearer test-token", new GraphQLRequest("query Project { project { id } }")).get("data"));
                 server.verify(1);
             } finally {
                 ((AutoCloseable) client).close();
@@ -134,7 +134,7 @@ class GitLabTlsTest {
             var client = graphQL(server.url(), untrusted);
             try {
                 assertThrows(ProcessingException.class,
-                        () -> client.execute("test-token", new GraphQLRequest("query Project { project { id } }")));
+                        () -> client.execute("Bearer test-token", new GraphQLRequest("query Project { project { id } }")));
                 server.verify(0);
             } finally {
                 ((AutoCloseable) client).close();
@@ -165,7 +165,7 @@ class GitLabTlsTest {
             var client = graphQL(server.url(), null);
             try {
                 assertEquals(Map.of("project", Map.of("id", 7)),
-                        client.execute("test-token", new GraphQLRequest("query Project { project { id } }")).get("data"));
+                        client.execute("Bearer test-token", new GraphQLRequest("query Project { project { id } }")).get("data"));
             } finally {
                 ((AutoCloseable) client).close();
             }

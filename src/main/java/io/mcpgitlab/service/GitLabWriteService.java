@@ -55,7 +55,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             Integer milestoneId = optional(milestoneTitle) == null ? null : resolveMilestoneId(projectFullPath, milestoneTitle.trim());
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createIssue(privateToken, projectFullPath, title, description, labels, milestoneId);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createIssue(token(), projectFullPath, title, description, labels, milestoneId);
             ensureWriteSuccess(response);
             Map<String, Object> issue = restObject(response);
             Map<String, Object> result = fields(issue, "iid", "title", "labels", "createdAt", "webUrl", "references");
@@ -79,7 +79,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             required(body, "body");
             validateProject(projectFullPath);
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createIssueNote(privateToken, projectFullPath, iid, body);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createIssueNote(token(), projectFullPath, iid, body);
             ensureWriteSuccess(response);
             Map<String, Object> result = fields(restObject(response), "id", "noteable_iid", "createdAt");
             result.put("projectFullPath", projectFullPath);
@@ -107,7 +107,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             required(labels, "labels");
             validateProject(projectFullPath);
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.modifyIssueLabels(privateToken, projectFullPath, iid, action, labels);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.modifyIssueLabels(token(), projectFullPath, iid, action, labels);
             ensureWriteSuccess(response);
             Map<String, Object> result = fields(restObject(response), "iid", "labels", "updatedAt");
             result.put("projectFullPath", projectFullPath);
@@ -138,7 +138,7 @@ public class GitLabWriteService extends GitLabServiceBase {
                 }
             }
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.assignIssue(privateToken, projectFullPath, iid, assigneeIds);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.assignIssue(token(), projectFullPath, iid, assigneeIds);
             ensureWriteSuccess(response);
             Map<String, Object> issue = restObject(response);
             Map<String, Object> result = fields(issue, "iid", "updatedAt");
@@ -162,7 +162,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             Integer milestoneId = optional(milestoneTitle) == null ? null : resolveMilestoneId(projectFullPath, milestoneTitle.trim());
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.assignIssueMilestone(privateToken, projectFullPath, iid, milestoneId);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.assignIssueMilestone(token(), projectFullPath, iid, milestoneId);
             ensureWriteSuccess(response);
             Map<String, Object> issue = restObject(response);
             Map<String, Object> result = fields(issue, "iid", "updatedAt");
@@ -197,7 +197,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             putIfPresent(body, "reviewer_ids", resolveUserIds(reviewers, "reviewer"));
             putIfPresent(body, "labels", labels == null || labels.length == 0 ? null : String.join(",", labels));
             putIfPresent(body, "remove_source_branch", removeSourceBranch);
-            Map<String, Object> mergeRequest = writeObject(gitLabRestWriteClient.createMergeRequest(privateToken, projectFullPath, body));
+            Map<String, Object> mergeRequest = writeObject(gitLabRestWriteClient.createMergeRequest(token(), projectFullPath, body));
             return mergeRequestPeopleResult(mergeRequest, projectFullPath);
         });
     }
@@ -225,7 +225,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             if (body.isEmpty()) {
                 throw new GitLabException("VALIDATION_ERROR", "Specify at least one field to change");
             }
-            Map<String, Object> mergeRequest = writeObject(gitLabRestWriteClient.updateMergeRequest(privateToken, projectFullPath, iid, body));
+            Map<String, Object> mergeRequest = writeObject(gitLabRestWriteClient.updateMergeRequest(token(), projectFullPath, iid, body));
             return mergeRequestPeopleResult(mergeRequest, projectFullPath);
         });
     }
@@ -244,7 +244,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             putIfPresent(body, "merge_commit_message", optional(mergeCommitMessage));
             body.put("should_remove_source_branch", Boolean.TRUE.equals(removeSourceBranch));
             putIfPresent(body, "sha", nonBlankIfPresent(sha, "sha"));
-            Map<String, Object> mergeRequest = writeObject(gitLabRestWriteClient.mergeMergeRequest(privateToken, projectFullPath, iid, body));
+            Map<String, Object> mergeRequest = writeObject(gitLabRestWriteClient.mergeMergeRequest(token(), projectFullPath, iid, body));
             Map<String, Object> result = mergeRequestWriteResult(mergeRequest, projectFullPath);
             result.put("mergeCommitSha", value(mergeRequest, "mergeCommitSha"));
             return result;
@@ -279,7 +279,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             validateIid(iid);
             required(body, "body");
-            Map<String, Object> note = writeObject(gitLabRestWriteClient.createMergeRequestNote(privateToken, projectFullPath, iid, body));
+            Map<String, Object> note = writeObject(gitLabRestWriteClient.createMergeRequestNote(token(), projectFullPath, iid, body));
             Map<String, Object> result = fields(note, "id", "noteable_iid", "createdAt");
             result.put("projectFullPath", projectFullPath);
             result.put("iid", iid);
@@ -316,7 +316,7 @@ public class GitLabWriteService extends GitLabServiceBase {
                 }
                 body.put("variables", values);
             }
-            return pipelineWriteResult(writeObject(gitLabRestWriteClient.createPipeline(privateToken, projectFullPath, body)), projectFullPath);
+            return pipelineWriteResult(writeObject(gitLabRestWriteClient.createPipeline(token(), projectFullPath, body)), projectFullPath);
         });
     }
 
@@ -330,7 +330,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             validateIid(pipelineIid);
             int pipelineId = resolvePipelineId(projectFullPath, pipelineIid);
-            return pipelineWriteResult(writeObject(gitLabRestWriteClient.retryPipeline(privateToken, projectFullPath, pipelineId)), projectFullPath);
+            return pipelineWriteResult(writeObject(gitLabRestWriteClient.retryPipeline(token(), projectFullPath, pipelineId)), projectFullPath);
         });
     }
 
@@ -344,7 +344,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             validateIid(pipelineIid);
             int pipelineId = resolvePipelineId(projectFullPath, pipelineIid);
-            return pipelineWriteResult(writeObject(gitLabRestWriteClient.cancelPipeline(privateToken, projectFullPath, pipelineId)), projectFullPath);
+            return pipelineWriteResult(writeObject(gitLabRestWriteClient.cancelPipeline(token(), projectFullPath, pipelineId)), projectFullPath);
         });
     }
 
@@ -359,7 +359,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateIid(pipelineIid);
             required(jobName, "jobName");
             int jobId = resolveJobId(projectFullPath, pipelineIid, jobName);
-            return jobWriteResult(writeObject(gitLabRestWriteClient.retryJob(privateToken, projectFullPath, jobId)), pipelineIid, projectFullPath);
+            return jobWriteResult(writeObject(gitLabRestWriteClient.retryJob(token(), projectFullPath, jobId)), pipelineIid, projectFullPath);
         });
     }
 
@@ -370,10 +370,10 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             validateIid(iid);
             GitLabRestClientBase.RestResponse response = approve
-                    ? gitLabRestWriteClient.approveMergeRequest(privateToken, projectFullPath, iid)
-                    : gitLabRestWriteClient.unapproveMergeRequest(privateToken, projectFullPath, iid);
+                    ? gitLabRestWriteClient.approveMergeRequest(token(), projectFullPath, iid)
+                    : gitLabRestWriteClient.unapproveMergeRequest(token(), projectFullPath, iid);
             Map<String, Object> approvals = writeObject(response);
-            Map<String, Object> mergeRequest = restObject(gitLabRestWriteClient.getMergeRequest(privateToken, projectFullPath, iid));
+            Map<String, Object> mergeRequest = restObject(gitLabRestWriteClient.getMergeRequest(token(), projectFullPath, iid));
             return approvalResult(approvals, mergeRequest, projectFullPath);
         });
     }
@@ -503,7 +503,7 @@ public class GitLabWriteService extends GitLabServiceBase {
      * Resolves a milestone title to an ID using the project milestone list.
      */
     private Integer resolveMilestoneId(String projectFullPath, String title) {
-        List<Map<String, Object>> milestones = restArray(gitLabRestReadClient.listProjectMilestones(privateToken, projectFullPath, 100, 1));
+        List<Map<String, Object>> milestones = restArray(gitLabRestReadClient.listProjectMilestones(token(), projectFullPath, 100, 1));
         for (Map<String, Object> milestone : milestones) {
             if (title.equals(milestone.get("title"))) {
                 return (Integer) milestone.get("id");
@@ -516,7 +516,7 @@ public class GitLabWriteService extends GitLabServiceBase {
      * Resolves a username to a user ID using an exact search.
      */
     private Integer resolveUserId(String username) {
-        List<Map<String, Object>> users = restArray(gitLabRestReadClient.getUserByUsername(privateToken, username));
+        List<Map<String, Object>> users = restArray(gitLabRestReadClient.getUserByUsername(token(), username));
         if (users.isEmpty()) {
             throw new GitLabException("NOT_FOUND", "User not found: " + username);
         }
@@ -537,7 +537,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             required(branchName, "branchName");
             required(ref, "ref");
             GitLabRestClientBase.RestResponse response =
-                    gitLabRestWriteClient.createBranch(privateToken, projectFullPath, branchName, ref);
+                    gitLabRestWriteClient.createBranch(token(), projectFullPath, branchName, ref);
             ensureWriteStatus(response, 201);
             Map<String, Object> branch = branchDetail(object(restObject(response)));
             if (!branchName.equals(branch.get("name"))
@@ -560,7 +560,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             required(branchName, "branchName");
             GitLabRestClientBase.RestResponse response =
-                    gitLabRestWriteClient.deleteBranch(privateToken, projectFullPath, branchName);
+                    gitLabRestWriteClient.deleteBranch(token(), projectFullPath, branchName);
             ensureWriteStatus(response, 204);
             return Map.of("projectFullPath", projectFullPath, "branchName", branchName, "deleted", true);
         });
@@ -590,12 +590,12 @@ public class GitLabWriteService extends GitLabServiceBase {
             putIfPresent(body, "author_name", authorName);
             putIfPresent(body, "author_email", authorEmail);
 
-            GitLabRestClientBase.RestResponse target = gitLabRestReadClient.getBranch(privateToken, projectFullPath, branch);
+            GitLabRestClientBase.RestResponse target = gitLabRestReadClient.getBranch(token(), projectFullPath, branch);
             ensureWriteStatus(target, 200);
             if (!branch.equals(object(restObject(target)).get("name"))) {
                 throw new GitLabException("GITLAB_ERROR", "GitLab response does not confirm the target branch");
             }
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createCommit(privateToken, projectFullPath, body);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createCommit(token(), projectFullPath, body);
             ensureWriteStatus(response, 201);
             Map<String, Object> commit = commitDetail(object(restObject(response)));
             if (!(commit.get("sha") instanceof String sha) || sha.isBlank()) {
@@ -621,7 +621,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             }
             validateIid(iid);
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.closeIssue(privateToken, projectFullPath, iid);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.closeIssue(token(), projectFullPath, iid);
             ensureWriteSuccess(response);
             Map<String, Object> issue = fields(object(restObject(response)), "iid", "title", "state", "webUrl");
             if (!iid.equals(issue.get("iid")) || !"closed".equals(issue.get("state"))
@@ -649,7 +649,7 @@ public class GitLabWriteService extends GitLabServiceBase {
             }
             validateIid(iid);
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.reopenIssue(privateToken, projectFullPath, iid);
+            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.reopenIssue(token(), projectFullPath, iid);
             ensureWriteSuccess(response);
             Map<String, Object> issue = fields(object(restObject(response)), "iid", "title", "state", "webUrl");
             if (!iid.equals(issue.get("iid")) || !"opened".equals(issue.get("state"))

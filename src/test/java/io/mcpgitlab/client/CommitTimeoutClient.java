@@ -14,13 +14,13 @@ public final class CommitTimeoutClient extends GitLabRestWriteClient {
     /**
      * Simulates a transport error while creating a commit.
      *
-     * @param privateToken GitLab access token
+     * @param token GitLab access token
      * @param projectFullPath full project path
      * @param body request body
      * @return REST response
      */
     @Override
-    public RestResponse createCommit(String privateToken, String projectFullPath, Map<String, Object> body) {
+    public RestResponse createCommit(String token, String projectFullPath, Map<String, Object> body) {
         attempts++;
         throw new GitLabRestException("Unable to reach GitLab", new HttpTimeoutException("Request timed out"));
     }

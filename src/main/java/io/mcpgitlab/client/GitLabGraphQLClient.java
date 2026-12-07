@@ -15,14 +15,14 @@ public interface GitLabGraphQLClient {
     /**
      * Executes a read-only GraphQL query against GitLab.
      *
-     * @param privateToken GitLab service token
+     * @param authorization {@code Authorization} header value: {@code Bearer <GitLab token>}
      * @param request GraphQL query and its variables
      * @return unmodified GitLab GraphQL response
      */
     @POST
     @Path("/api/graphql")
     Map<String, Object> execute(
-            @HeaderParam("PRIVATE-TOKEN") String privateToken,
+            @HeaderParam("Authorization") String authorization,
             GraphQLRequest request
     );
 }

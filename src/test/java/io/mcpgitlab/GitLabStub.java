@@ -20,7 +20,9 @@ public class GitLabStub implements AutoCloseable {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final HttpServer server;
     private final ConcurrentLinkedQueue<JsonNode> replies = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<String> authorizations = new ConcurrentLinkedQueue<>();
     private final List<String> failures = new ArrayList<>();
+    private volatile String expectedAuthorization = "Bearer test-token";
     private final java.util.concurrent.atomic.AtomicInteger requests = new java.util.concurrent.atomic.AtomicInteger();
 
     public GitLabStub() throws IOException {
@@ -31,6 +33,7 @@ public class GitLabStub implements AutoCloseable {
         this.server = server;
         server.createContext("/", exchange -> {
             requests.incrementAndGet();
+            authorizations.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
             JsonNode expected = replies.poll();
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             int status = 500;
@@ -39,7 +42,9 @@ public class GitLabStub implements AutoCloseable {
                 if (expected == null) {
                     throw new AssertionError("Unexpected request: " + exchange.getRequestMethod() + " " + exchange.getRequestURI());
                 }
-                assertEquals("test-token", exchange.getRequestHeaders().getFirst("PRIVATE-TOKEN"));
+                if (expectedAuthorization != null) {
+                    assertEquals(expectedAuthorization, exchange.getRequestHeaders().getFirst("Authorization"));
+                }
                 assertEquals(expected.path("method").asText(), exchange.getRequestMethod());
                 assertEquals(expected.path("path").asText(), exchange.getRequestURI().getRawPath());
                 if (expected.has("query")) {
@@ -97,11 +102,22 @@ public class GitLabStub implements AutoCloseable {
 
     public void script(JsonNode steps) {
         replies.clear();
+        authorizations.clear();
         synchronized (failures) {
             failures.clear();
         }
         requests.set(0);
         steps.forEach(replies::add);
+    }
+
+    /** Records of the {@code Authorization} header of every request, in order. */
+    public List<String> authorizations() {
+        return List.copyOf(authorizations);
+    }
+
+    /** Expected {@code Authorization} header value for scripted requests; {@code null} records without checking. */
+    public void expectAuthorization(String value) {
+        expectedAuthorization = value;
     }
 
     public void verify(int count) {

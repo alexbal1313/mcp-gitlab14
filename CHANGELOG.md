@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0
+
+- Add GitLab authentication modes: `GITLAB_AUTH_MODE=service` (default)
+  continues to use the service token; `GITLAB_AUTH_MODE=user` runs every
+  `tools/call` with the caller's token from the `Authorization: Bearer` header
+  of the MCP request.
+  The server stays stateless and never stores user tokens.
+- Send all GitLab REST and GraphQL calls with `Authorization: Bearer` instead
+  of `PRIVATE-TOKEN`.
+- Verify the user token with `GET /api/v4/user` before every GraphQL query in
+  `user` mode, because GitLab runs GraphQL with an invalid token anonymously.
+- Distinguish GitLab HTTP 401 from 403: `CONNECTION_REQUIRED` (`user` mode,
+  with `details.reason`) or `AUTH_FAILED` (`service` mode) for 401;
+  `ACCESS_DENIED` for 403 in both modes. Log one WARN line per authentication
+  refusal without token data.
+- Validate the configuration at startup: an invalid mode or `service` mode
+  without `TOKEN_GITLAB` stops the server with a clear error.
+
 ## 0.3.0
 
 - Add branch creation and deletion tools, including full branch-name URL encoding

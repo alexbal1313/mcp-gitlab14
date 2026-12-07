@@ -567,7 +567,7 @@
     ],
     "expected": {},
     "label": "REST status 401",
-    "error": "ACCESS_DENIED"
+    "error": "AUTH_FAILED"
   },
   {
     "name": "gitlab_create_issue_note",
@@ -592,7 +592,7 @@
     ],
     "expected": {},
     "label": "write status 401",
-    "error": "ACCESS_DENIED"
+    "error": "AUTH_FAILED"
   },
   {
     "name": "gitlab_list_tags",
@@ -1619,7 +1619,7 @@
     ],
     "expected": {},
     "label": "GraphQL HTTP status 401",
-    "error": "ACCESS_DENIED"
+    "error": "AUTH_FAILED"
   },
   {
     "name": "gitlab_get_project",
