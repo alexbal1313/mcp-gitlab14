@@ -294,7 +294,7 @@ Use tools only against projects the shared server token is authorized to access.
 | Jobs | `gitlab_get_job` | Get a pipeline job by name | GraphQL | `projectFullPath`, `pipelineIid`, `jobName` |
 | Jobs | `gitlab_get_job_log` | Get the tail of a job log | GraphQL + REST | `projectFullPath`, `pipelineIid`, `jobName`, `lines` |
 | Labels | `gitlab_list_project_labels` | List project labels | REST | `projectFullPath`, `items`, `afterCursor` |
-| Milestones | `gitlab_list_project_milestones` | List project milestones | REST | `projectFullPath`, `items`, `afterCursor` |
+| Milestones | `gitlab_list_project_milestones` | List project and parent-group milestones | REST | `projectFullPath`, `items`, `afterCursor` |
 | Members | `gitlab_list_project_members` | List direct and inherited project members with access levels | GraphQL | `projectFullPath`, `search`, `items`, `afterCursor` |
 | Server | `gitlab_server_info` | Get the GitLab version; verifies connectivity and the token | REST | — |
 
@@ -541,8 +541,9 @@ The automated suite uses synthetic HTTP fixtures and is not proof of live
 compatibility with every GitLab installation.
 
 Current limits: one GitLab instance and shared token per process; no per-agent
-GitLab identities. Milestone assignment currently resolves titles from the
-first 100 project milestones. GitLab 14 merge request diffs are fetched as a
+GitLab identities. Milestone lookup spans project and parent-group milestones
+across all pages; a title matching several milestones is rejected.
+GitLab 14 merge request diffs are fetched as a
 whole and paginated locally; upstream diff limits can still truncate results.
 
 ## Build & test

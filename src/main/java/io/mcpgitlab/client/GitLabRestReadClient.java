@@ -230,12 +230,13 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
     }
 
     /**
-     * Returns a page of project milestones.
+     * Returns a page of project and parent-group milestones.
      *
      * @return GitLab HTTP response: milestone list
      */
     public RestResponse listProjectMilestones(String token, String projectFullPath, int items, Integer page) {
-        return get(token, projectPath(projectFullPath) + "/milestones", "per_page", items, "page", page);
+        return get(token, projectPath(projectFullPath) + "/milestones", "include_parent_milestones", true,
+                "per_page", items, "page", page);
     }
 
     /**

@@ -144,6 +144,22 @@ public class McpContractTest {
     }
 
     @Test
+    void milestoneToolsPublishParentGroupWordingWithoutSchemaChanges() throws Exception {
+        gitlab.script(JSON.createArrayNode());
+
+        Map<String, JsonNode> tools = new HashMap<>();
+        client.verifiedTools().forEach(tool -> tools.put(tool.path("name").asText(), tool));
+        JsonNode list = tools.get("gitlab_list_project_milestones").path("inputSchema");
+        assertEquals("string", list.path("properties").path("projectFullPath").path("type").asText());
+        assertEquals("integer", list.path("properties").path("items").path("type").asText());
+        assertEquals("string", list.path("properties").path("afterCursor").path("type").asText());
+        assertTrue(tools.get("gitlab_list_project_milestones").path("description").asText().contains("parent group"));
+        assertTrue(tools.get("gitlab_create_issue").path("inputSchema").path("properties").path("milestone").path("description").asText().contains("parent group"));
+        assertTrue(tools.get("gitlab_assign_issue_milestone").path("inputSchema").path("properties").path("milestone").path("description").asText().contains("parent group"));
+        gitlab.verify(0);
+    }
+
+    @Test
     void issueStateToolsPublishOnlyRequiredStringPathAndIntegerIid() throws Exception {
         gitlab.script(JSON.createArrayNode());
 

@@ -925,8 +925,8 @@ public class GitLabReadService extends GitLabServiceBase {
         return fields(source, "id", "name", "color", "description", "priority");
     }
 
-    private Map<String, Object> milestoneList(Map<String, Object> source) {
-        return fields(source, "id", "title", "state", "dueDate");
+    Map<String, Object> milestoneList(Map<String, Object> source) {
+        return fields(source, "id", "title", "state", "dueDate", "webUrl");
     }
 
     private Map<String, Object> activeProject(Map<String, Object> source) {
