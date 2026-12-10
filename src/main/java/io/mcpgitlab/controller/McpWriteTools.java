@@ -51,7 +51,7 @@ public class McpWriteTools {
             @ToolArg(description = "Issue title.") String title,
             @ToolArg(description = "Issue body.", required = false) String description,
             @ToolArg(description = "Issue labels.", required = false) String[] labels,
-            @ToolArg(description = "Project milestone title.", required = false) String milestone) {
+            @ToolArg(description = "Project or parent group milestone title.", required = false) String milestone) {
         return gitLabWriteService.createIssue(projectFullPath, title, description, labels, milestone);
     }
 
@@ -88,7 +88,7 @@ public class McpWriteTools {
     public ToolResponse assignIssueMilestone(
             @ToolArg(description = "Full project path in the form group/subgroup/project.") String projectFullPath,
             @ToolArg(description = "Project-scoped issue IID.") Integer iid,
-            @ToolArg(description = "Project milestone title; an empty value removes the milestone.", required = false) String milestone) {
+            @ToolArg(description = "Project or parent group milestone title; an empty value removes the milestone.", required = false) String milestone) {
         return gitLabWriteService.assignIssueMilestone(projectFullPath, iid, milestone);
     }
 

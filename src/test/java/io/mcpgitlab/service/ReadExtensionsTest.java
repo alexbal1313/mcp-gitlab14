@@ -109,4 +109,14 @@ class ReadExtensionsTest {
         assertEquals(Map.of("version", "14.10.3-ee", "revision", "d118e6c477f", "baseUri", "https://gitlab.example.com"), result);
         assertTrue(result.values().stream().noneMatch("secret-token"::equals));
     }
+
+    @Test
+    void milestoneListMapsGitLabWebUrlAndAllowsMissingUrl() {
+        Map<String, Object> source = Map.of("id", 7, "title", "Parent", "state", "active",
+                "due_date", "2026-12-31", "web_url", "https://gl/group/-/milestones/7");
+        Map<String, Object> result = service.milestoneList(source);
+        assertEquals(7, result.get("id"));
+        assertEquals("https://gl/group/-/milestones/7", result.get("webUrl"));
+        assertNull(service.milestoneList(Map.of("id", 8, "title", "No URL")).get("webUrl"));
+    }
 }

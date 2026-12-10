@@ -8,6 +8,7 @@ import io.mcpgitlab.client.GitLabRestReadClient;
 import io.mcpgitlab.client.GitLabRestWriteClient;
 import io.mcpgitlab.dto.CommitAction;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -500,16 +501,64 @@ public class GitLabWriteService extends GitLabServiceBase {
 
 
     /**
-     * Resolves a milestone title to an ID using the project milestone list.
+     * Resolves a milestone title to a unique numeric id across all pages.
      */
     private Integer resolveMilestoneId(String projectFullPath, String title) {
-        List<Map<String, Object>> milestones = restArray(gitLabRestReadClient.listProjectMilestones(token(), projectFullPath, 100, 1));
-        for (Map<String, Object> milestone : milestones) {
-            if (title.equals(milestone.get("title"))) {
-                return (Integer) milestone.get("id");
+        Set<Integer> ids = new HashSet<>();
+        Set<List<Map<String, Object>>> pageContents = new HashSet<>();
+        int page = 1;
+        while (true) {
+            GitLabRestClientBase.RestResponse response = gitLabRestReadClient.listProjectMilestones(token(), projectFullPath, 100, page);
+            List<Map<String, Object>> milestones = restArray(response);
+            if (milestones == null) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab returned an empty milestone list");
             }
+            for (Map<String, Object> milestone : milestones) {
+                if (milestone == null) {
+                    throw new GitLabException("GITLAB_ERROR", "GitLab returned a malformed milestone");
+                }
+                if (title.equals(value(milestone, "title"))) {
+                    Object rawId = value(milestone, "id");
+                    Integer id = null;
+                    if (rawId instanceof Integer integer && integer > 0) {
+                        id = integer;
+                    } else if (rawId instanceof Long longValue && longValue > 0 && longValue <= Integer.MAX_VALUE) {
+                        id = longValue.intValue();
+                    } else if (rawId instanceof BigInteger bigInteger && bigInteger.signum() > 0
+                            && bigInteger.compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) <= 0) {
+                        id = bigInteger.intValue();
+                    }
+                    if (id == null) {
+                        throw new GitLabException("GITLAB_ERROR", "GitLab returned a malformed milestone id");
+                    }
+                    ids.add(id);
+                }
+            }
+            if (!milestones.isEmpty() && !pageContents.add(new ArrayList<>(milestones))) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab returned repeated milestone page content");
+            }
+            String next = response.nextPage();
+            if (next == null || next.isBlank()) {
+                break;
+            }
+            int nextPage;
+            try {
+                nextPage = Integer.parseInt(next);
+            } catch (NumberFormatException exception) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab returned a malformed milestone page number");
+            }
+            if (nextPage <= page) {
+                throw new GitLabException("GITLAB_ERROR", "GitLab returned a repeated milestone page number");
+            }
+            page = nextPage;
         }
-        throw new GitLabException("NOT_FOUND", "Milestone not found: " + title);
+        if (ids.isEmpty()) {
+            throw new GitLabException("NOT_FOUND", "Milestone not found: " + title);
+        }
+        if (ids.size() > 1) {
+            throw new GitLabException("VALIDATION_ERROR", "Ambiguous milestone title: " + title);
+        }
+        return ids.iterator().next();
     }
 
     /**

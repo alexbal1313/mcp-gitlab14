@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+- Resolve issue milestones from project **and parent-group** milestones:
+  `gitlab_list_project_milestones` requests `include_parent_milestones=true`
+  and each item now includes `webUrl`; `gitlab_create_issue` and
+  `gitlab_assign_issue_milestone` accept a project or parent-group milestone
+  title.
+- Milestone title resolution walks all pages, rejects a title matching
+  several milestones (`VALIDATION_ERROR`), and guards against malformed ids
+  and repeated pagination responses (`GITLAB_ERROR`); previously only the
+  first 100 project milestones were scanned.
+
 ## 0.4.0
 
 - Add GitLab authentication modes: `GITLAB_AUTH_MODE=service` (default)

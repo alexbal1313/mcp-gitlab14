@@ -401,8 +401,8 @@ public class McpTools {
         return gitLabReadService.listProjectLabels(projectFullPath, items, afterCursor);
     }
 
-    /** Returns project milestones */
-    @Tool(name = "gitlab_list_project_milestones", description = "Returns a compact list of milestones in a GitLab project.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    /** Returns project and parent-group milestones */
+    @Tool(name = "gitlab_list_project_milestones", description = "Returns a compact list of milestones in a GitLab project and its parent groups.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
     public ToolResponse listProjectMilestones(
             @ToolArg(description = "Full project path in the form group/subgroup/project.") String projectFullPath,
             @ToolArg(description = "Number of items from 1 to 20; defaults to 20.", required = false) Integer items,
