@@ -388,9 +388,14 @@ Comments still require a non-empty `body`.
 - Send up to five non-empty files, at most 10 MiB each and 20 MiB combined
   after decoding. The server accepts HTTP request bodies up to 30 MiB by
   default. Check proxy and GitLab upload limits as well.
-- PNG, JPEG (.jpg or .jpeg), GIF, WebP and PDF files must match their file
-  signatures. TXT, MD, Markdown, CSV, JSON, XML and XSD files must contain
-  no null bytes. Extension matching is case-insensitive.
+- Supported extensions are case-insensitive. The server checks file or
+  container signatures for the following formats without decoding media:
+  - Images: PNG, JPG, JPEG, GIF, BMP, TIFF, ICO, WebP.
+  - Video: MP4, M4V, MOV, WebM, OGV.
+  - Audio: MP3, OGA, OGG, SPX, WAV.
+  - Documents: PDF.
+- TXT, MD, Markdown, CSV, JSON, XML and XSD files must contain no null bytes.
+  Other extensions, including SVG and HTML, are rejected.
 - The server validates the batch, resolves any milestone or checks access
   to the target issue, then uploads files in order. It appends GitLab Markdown
   links to the description or comment, one per line. Each returned

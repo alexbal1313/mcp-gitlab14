@@ -501,7 +501,17 @@ public class GitLabWriteService extends GitLabServiceBase {
             case "png" -> "image/png";
             case "jpg", "jpeg" -> "image/jpeg";
             case "gif" -> "image/gif";
+            case "bmp" -> "image/bmp";
+            case "tiff" -> "image/tiff";
+            case "ico" -> "image/vnd.microsoft.icon";
             case "webp" -> "image/webp";
+            case "mp4", "m4v" -> "video/mp4";
+            case "mov" -> "video/quicktime";
+            case "webm" -> "video/webm";
+            case "ogv" -> "video/ogg";
+            case "mp3" -> "audio/mpeg";
+            case "oga", "ogg", "spx" -> "audio/ogg";
+            case "wav" -> "audio/wav";
             case "pdf" -> "application/pdf";
             case "json" -> "application/json";
             case "xml", "xsd" -> "application/xml";

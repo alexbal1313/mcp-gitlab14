@@ -3,6 +3,7 @@ package io.mcpgitlab.service;
 import io.mcpgitlab.dto.IssueAttachment;
 import io.mcpgitlab.service.GitLabServiceBase.GitLabException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Set;
@@ -19,7 +20,9 @@ final class IssueAttachmentValidator {
 
     private static final int MAX_NAME_LENGTH = 255;
 
-    private static final Set<String> BINARY_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "webp", "pdf");
+    private static final Set<String> BINARY_EXTENSIONS = Set.of(
+            "png", "jpg", "jpeg", "gif", "bmp", "tiff", "ico", "webp", "pdf",
+            "mp4", "m4v", "mov", "webm", "ogv", "mp3", "oga", "ogg", "spx", "wav");
 
     private static final Set<String> TEXT_EXTENSIONS =
             Set.of("txt", "md", "markdown", "csv", "json", "xml", "xsd");
@@ -126,16 +129,37 @@ final class IssueAttachmentValidator {
         boolean matches = switch (extension) {
             case "png" -> startsWith(bytes, new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});
             case "jpg", "jpeg" -> startsWith(bytes, new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF});
-            case "gif" -> startsWith(bytes, "GIF87a".getBytes()) || startsWith(bytes, "GIF89a".getBytes());
-            case "webp" -> bytes.length >= 12 && startsWith(bytes, "RIFF".getBytes())
-                    && startsWith(bytes, 8, "WEBP".getBytes());
-            case "pdf" -> startsWith(bytes, "%PDF-".getBytes());
+            case "gif" -> marker(bytes, 0, "GIF87a") || marker(bytes, 0, "GIF89a");
+            case "bmp" -> marker(bytes, 0, "BM");
+            case "tiff" -> marker(bytes, 0, "II*\0") || marker(bytes, 0, "MM\0*")
+                    || marker(bytes, 0, "II+\0") || marker(bytes, 0, "MM\0+");
+            case "ico" -> startsWith(bytes, new byte[]{0, 0, 1, 0});
+            case "webp" -> marker(bytes, 0, "RIFF") && marker(bytes, 8, "WEBP");
+            case "wav" -> marker(bytes, 0, "RIFF") && marker(bytes, 8, "WAVE");
+            case "pdf" -> marker(bytes, 0, "%PDF-");
+            // These extensions share container signatures. The checks do not inspect codecs.
+            case "mp4", "m4v" -> marker(bytes, 4, "ftyp");
+            case "mov" -> marker(bytes, 4, "ftyp") || marker(bytes, 4, "moov")
+                    || marker(bytes, 4, "mdat") || marker(bytes, 4, "wide");
+            case "webm" -> startsWith(bytes, new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3});
+            case "ogv", "oga", "ogg", "spx" -> marker(bytes, 0, "OggS");
+            case "mp3" -> marker(bytes, 0, "ID3") || hasMp3FrameHeader(bytes);
             default -> false;
         };
         if (!matches) {
             throw new GitLabException("VALIDATION_ERROR",
                     "attachments[" + (number - 1) + "]: content does not match extension ." + extension);
         }
+    }
+
+    private static boolean marker(byte[] bytes, int offset, String value) {
+        return startsWith(bytes, offset, value.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static boolean hasMp3FrameHeader(byte[] bytes) {
+        // MPEG frame sync, Layer III, non-reserved version, bitrate and sampling rate.
+        return bytes.length >= 4 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xE6) == 0xE2
+                && (bytes[1] & 0x18) != 0x08 && (bytes[2] & 0xF0) != 0xF0 && (bytes[2] & 0x0C) != 0x0C;
     }
 
     private static void validateText(byte[] bytes, int number) {

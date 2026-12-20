@@ -211,6 +211,38 @@ class IssueAttachmentTest {
     }
 
     @Test
+    void checksGitLabMediaHeadersAndMultipartTypes() {
+        record Media(String extension, String header, String mime) {}
+        for (Media media : List.of(
+                new Media("BMP", "424d", "image/bmp"),
+                new Media("tiff", "49492a00", "image/tiff"),
+                new Media("tiff", "4d4d002a", "image/tiff"),
+                new Media("ico", "000001000100", "image/vnd.microsoft.icon"),
+                new Media("mp4", "000000146674797069736f6d", "video/mp4"),
+                new Media("m4v", "00000014667479704d345620", "video/mp4"),
+                new Media("mov", "000000086d6f6f76", "video/quicktime"),
+                new Media("webm", "1a45dfa3", "video/webm"),
+                new Media("ogv", "4f67675300", "video/ogg"),
+                new Media("mp3", "49443304", "audio/mpeg"),
+                new Media("mp3", "fffb9064", "audio/mpeg"),
+                new Media("oga", "4f67675300", "audio/ogg"),
+                new Media("ogg", "4f67675300", "audio/ogg"),
+                new Media("spx", "4f67675300", "audio/ogg"),
+                new Media("wav", "524946460000000057415645", "audio/wav"))) {
+            requests.clear();
+            String name = "sample." + media.extension();
+            assertValidationErrorWithoutRequests(service.createIssueNote(PROJECT, IID, "Comment",
+                    new IssueAttachment[]{attachment(name, PNG_HEADER, "wrong format")}));
+            byte[] header = java.util.HexFormat.of().parseHex(media.header());
+            assertFalse(service.createIssue(PROJECT, "Title", "Body", null, null,
+                    new IssueAttachment[]{attachment(name, header, "data")}).isError(), name);
+            assertTransport("POST", "POST");
+            assertEquals(UPLOADS_PATH, requests.element().path());
+            assertTrue(requests.element().rawBody().contains("\r\nContent-Type: " + media.mime() + "\r\n\r\n"), name);
+        }
+    }
+
+    @Test
     void rejectsUnsupportedTypesAndFormatsBeforeAnyRequest() {
         for (IssueAttachment attachment : List.of(
                 attachment("evil.svg", PNG_HEADER, "<svg/>"),
