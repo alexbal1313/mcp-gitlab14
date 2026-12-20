@@ -7,6 +7,7 @@ import io.mcpgitlab.client.GitLabRestClientBase;
 import io.mcpgitlab.client.GitLabRestReadClient;
 import io.mcpgitlab.client.GitLabRestWriteClient;
 import io.mcpgitlab.dto.CommitAction;
+import io.mcpgitlab.dto.IssueAttachment;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Implements normalized MCP write contracts over GitLab REST v4 (with GraphQL lookups).
@@ -48,7 +50,14 @@ public class GitLabWriteService extends GitLabServiceBase {
      * @return normalized MCP response with fields: iid, title, labels, milestone, createdAt, webUrl, references, projectFullPath
      */
     public ToolResponse createIssue(String projectFullPath, String title, String description, String[] labels, String milestoneTitle) {
+        return createIssue(projectFullPath, title, description, labels, milestoneTitle, null);
+    }
+
+    /** Creates the issue after validating and uploading all supplied files. */
+    public ToolResponse createIssue(String projectFullPath, String title, String description, String[] labels,
+                                    String milestoneTitle, IssueAttachment[] attachments) {
         return execute(() -> {
+            IssueAttachment[] files = IssueAttachmentValidator.validate(attachments);
             if (labels != null && Arrays.stream(labels).anyMatch(label -> label == null || label.isBlank())) {
                 throw new GitLabException("VALIDATION_ERROR", "label must not be empty");
             }
@@ -56,12 +65,16 @@ public class GitLabWriteService extends GitLabServiceBase {
             validateProject(projectFullPath);
             Integer milestoneId = optional(milestoneTitle) == null ? null : resolveMilestoneId(projectFullPath, milestoneTitle.trim());
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createIssue(token(), projectFullPath, title, description, labels, milestoneId);
-            ensureWriteSuccess(response);
-            Map<String, Object> issue = restObject(response);
+            List<Map<String, Object>> uploaded = files == null ? List.of() : uploadAttachments(projectFullPath, files);
+            String text = appendAttachmentLinks(description, uploaded);
+            Map<String, Object> issue = createWithUploads("issue", uploaded.size(),
+                    () -> gitLabRestWriteClient.createIssue(token(), projectFullPath, title, text, labels, milestoneId));
             Map<String, Object> result = fields(issue, "iid", "title", "labels", "createdAt", "webUrl", "references");
             result.put("milestone", fields(object(issue.get("milestone")), "title"));
             result.put("projectFullPath", projectFullPath);
+            if (!uploaded.isEmpty()) {
+                result.put("attachments", uploaded);
+            }
             return result;
         });
     }
@@ -75,16 +88,31 @@ public class GitLabWriteService extends GitLabServiceBase {
      * @return normalized MCP response with fields: id, noteable_iid, createdAt
      */
     public ToolResponse createIssueNote(String projectFullPath, Integer iid, String body) {
+        return createIssueNote(projectFullPath, iid, body, null);
+    }
+
+    /** Creates the comment after validating and uploading all supplied files. */
+    public ToolResponse createIssueNote(String projectFullPath, Integer iid, String body,
+                                        IssueAttachment[] attachments) {
         return execute(() -> {
+            IssueAttachment[] files = IssueAttachmentValidator.validate(attachments);
             validateIid(iid);
             required(body, "body");
             validateProject(projectFullPath);
 
-            GitLabRestClientBase.RestResponse response = gitLabRestWriteClient.createIssueNote(token(), projectFullPath, iid, body);
-            ensureWriteSuccess(response);
-            Map<String, Object> result = fields(restObject(response), "id", "noteable_iid", "createdAt");
+            if (files != null) {
+                ensureWriteSuccess(gitLabRestReadClient.getIssue(token(), projectFullPath, iid));
+            }
+            List<Map<String, Object>> uploaded = files == null ? List.of() : uploadAttachments(projectFullPath, files);
+            String text = appendAttachmentLinks(body, uploaded);
+            Map<String, Object> note = createWithUploads("comment", uploaded.size(),
+                    () -> gitLabRestWriteClient.createIssueNote(token(), projectFullPath, iid, text));
+            Map<String, Object> result = fields(note, "id", "noteable_iid", "createdAt");
             result.put("projectFullPath", projectFullPath);
             result.put("iid", iid);
+            if (!uploaded.isEmpty()) {
+                result.put("attachments", uploaded);
+            }
             return result;
         });
     }
@@ -382,6 +410,103 @@ public class GitLabWriteService extends GitLabServiceBase {
     private Map<String, Object> writeObject(GitLabRestClientBase.RestResponse response) {
         ensureWriteSuccess(response);
         return response.body() == null || response.body().isBlank() ? map() : restObject(response);
+    }
+
+    private List<Map<String, Object>> uploadAttachments(String projectFullPath, IssueAttachment[] files) {
+        List<Map<String, Object>> uploaded = new ArrayList<>();
+        int confirmed = 0;
+        for (IssueAttachment file : files) {
+            String name = file.fileName();
+            try {
+                byte[] content = Base64.getDecoder().decode(file.contentBase64());
+                var response = gitLabRestWriteClient.uploadFile(token(), projectFullPath, name, contentType(name), content);
+                int status = response.status();
+                if (status == 413) {
+                    throw new GitLabException("VALIDATION_ERROR", "File exceeds the GitLab attachment size limit");
+                }
+                // Never echo upload diagnostics. GitLab may include the file contents.
+                if (status == 400 || status == 405 || status == 406 || status == 409 || status == 422) {
+                    throw new GitLabException("VALIDATION_ERROR", "GitLab rejected the upload (HTTP " + status + ")");
+                }
+                ensureRestSuccess(status);
+                // Even an unusable response can represent a stored file.
+                confirmed++;
+                Map<String, Object> data = restObject(response);
+                if (data == null || !(data.get("markdown") instanceof String markdown) || markdown.isBlank()) {
+                    throw new GitLabException("GITLAB_ERROR", "Invalid response format: expected non-empty markdown");
+                }
+                uploaded.add(Map.of("fileName", name, "url", markdown));
+            } catch (RuntimeException failure) {
+                String prefix = "Failed to upload file " + (uploaded.size() + 1) + " (" + name + "): ";
+                String suffix = confirmed == 0 ? "" : unlinkedFiles(confirmed);
+                if (failure instanceof GitLabException error) {
+                    throw new GitLabException(error.code(), prefix + error.getMessage() + suffix, error.details());
+                }
+                String cause = failure instanceof GitLabRestClientBase.GitLabRestException
+                        ? "connection lost during upload. The last upload is unconfirmed" : "invalid upload response";
+                throw new GitLabException("GITLAB_ERROR", prefix + cause + suffix);
+            }
+        }
+        return uploaded;
+    }
+
+    private String unlinkedFiles(int count) {
+        return ". Unlinked files: " + count + ". GitLab 14 does not support deleting uploads via REST.";
+    }
+
+    private Map<String, Object> createWithUploads(String entity, int count,
+                                                   Supplier<GitLabRestClientBase.RestResponse> create) {
+        if (count == 0) {
+            var response = create.get();
+            ensureWriteSuccess(response);
+            return restObject(response);
+        }
+        String advice = ". The outcome is uncertain. Check the current state before retrying. Uploaded files: " + count;
+        GitLabRestClientBase.RestResponse response;
+        try {
+            response = create.get();
+        } catch (GitLabRestClientBase.GitLabRestException failure) {
+            throw new GitLabException("GITLAB_ERROR", "Connection lost while creating the " + entity + advice);
+        }
+        if (response.status() == 502 || response.status() == 504) {
+            throw new GitLabException("GITLAB_ERROR", "HTTP " + response.status() + " while creating the " + entity + advice);
+        }
+        try {
+            ensureWriteSuccess(response);
+        } catch (GitLabException error) {
+            throw new GitLabException(error.code(), error.getMessage() + unlinkedFiles(count), error.details());
+        }
+        try {
+            var result = restObject(response);
+            if (result != null && result.get("issue".equals(entity) ? "iid" : "id") != null) {
+                return result;
+            }
+        } catch (GitLabException ignored) {
+            // A successful HTTP status does not guarantee a readable creation response.
+        }
+        throw new GitLabException("GITLAB_ERROR", "Could not parse the " + entity + " response" + advice);
+    }
+
+    private String appendAttachmentLinks(String text, List<Map<String, Object>> uploaded) {
+        if (uploaded.isEmpty()) {
+            return text;
+        }
+        String links = String.join("\n", uploaded.stream().map(item -> (String) item.get("url")).toList());
+        return text == null || text.isEmpty() ? links : text + "\n\n" + links;
+    }
+
+    private String contentType(String fileName) {
+        String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+        return switch (extension) {
+            case "png" -> "image/png";
+            case "jpg", "jpeg" -> "image/jpeg";
+            case "gif" -> "image/gif";
+            case "webp" -> "image/webp";
+            case "pdf" -> "application/pdf";
+            case "json" -> "application/json";
+            case "xml", "xsd" -> "application/xml";
+            default -> "text/plain";
+        };
     }
 
     private int resolvePipelineId(String projectFullPath, int pipelineIid) {

@@ -604,5 +604,13 @@ public abstract class GitLabServiceBase {
             this.code = code;
             this.details = details;
         }
+
+        String code() {
+            return code;
+        }
+
+        Map<String, Object> details() {
+            return details;
+        }
     }
 }

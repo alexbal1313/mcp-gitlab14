@@ -2842,5 +2842,38 @@
       }
     ],
     "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_issue",
+    "label": "invalid final attachment prevents all uploads",
+    "arguments": {
+      "projectFullPath": "team/project",
+      "title": "Issue",
+      "milestone": "Release",
+      "attachments": [
+        {"fileName": "valid.txt", "contentBase64": "YQ=="},
+        {"fileName": "invalid.txt", "contentBase64": "file:123"}
+      ]
+    },
+    "steps": [],
+    "error": "VALIDATION_ERROR"
+  },
+  {
+    "name": "gitlab_create_issue_note",
+    "label": "upload before posting a comment",
+    "arguments": {
+      "projectFullPath": "team/project",
+      "iid": 7,
+      "body": "See report",
+      "attachments": [{"fileName": "report.txt", "contentBase64": "YQ=="}]
+    },
+    "steps": [
+      {"method": "GET", "path": "/api/v4/projects/team%2Fproject/issues/7", "response": {"iid": 7}},
+      {"method": "POST", "path": "/api/v4/projects/team%2Fproject/uploads", "status": 201,
+       "response": {"markdown": "[report.txt](/uploads/a/report.txt)"}},
+      {"method": "POST", "path": "/api/v4/projects/team%2Fproject/issues/7/notes", "status": 201,
+       "body": {"body": "See report\n\n[report.txt](/uploads/a/report.txt)"}, "response": {"id": 9, "noteable_iid": 7}}
+    ],
+    "expected": {"/attachments/0/fileName": "report.txt", "/attachments/0/url": "[report.txt](/uploads/a/report.txt)"}
   }
 ]
