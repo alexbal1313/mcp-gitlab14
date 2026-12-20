@@ -113,6 +113,46 @@ public class McpContractTest {
     }
 
     @Test
+    void attachmentSchemasAndInvalidArguments() throws Exception {
+        gitlab.script(JSON.createArrayNode());
+        for (JsonNode tool : client.verifiedTools()) {
+            String name = tool.path("name").asText();
+            if (!Set.of("gitlab_create_issue", "gitlab_create_issue_note").contains(name)) {
+                continue;
+            }
+            JsonNode schema = tool.path("inputSchema");
+            JsonNode files = resolveSchema(schema, schema.at("/properties/attachments"));
+            assertEquals("array", files.path("type").asText());
+            JsonNode file = resolveSchema(schema, files.path("items"));
+            Set<String> required = new HashSet<>();
+            file.path("required").forEach(field -> required.add(field.asText()));
+            assertEquals(Set.of("fileName", "contentBase64"), required);
+            for (String field : required) {
+                assertEquals("string", file.at("/properties/" + field + "/type").asText());
+            }
+            Map<String, Object> args = new HashMap<>();
+            args.put("projectFullPath", "team/project");
+            if (name.equals("gitlab_create_issue")) {
+                args.put("title", "Title");
+            } else {
+                args.put("iid", 7);
+                args.put("body", "Comment");
+            }
+            for (Object invalid : List.of("file:abc", List.of(5), java.util.Collections.singletonList(null),
+                    List.of(Map.of("fileName", "a.txt", "contentBase64", 42)),
+                    List.of(Map.of("fileName", "a.txt", "contentBase64", "YQ==", "extra", true)))) {
+                args.put("attachments", invalid);
+                JsonNode result = client.request("tools/call", Map.of("name", name, "arguments", args)).path("result");
+                assertTrue(result.path("isError").asBoolean(), result::toString);
+                assertFalse(result.has("structuredContent"), result::toString);
+                assertTrue(result.at("/content/0/text").asText().contains("attachments"), result::toString);
+                assertFalse(result.toString().contains("YQ=="));
+            }
+        }
+        gitlab.verify(0);
+    }
+
+    @Test
     void invalidMcpCallsNeverReachGitLab() throws Exception {
         gitlab.script(JSON.createArrayNode());
         for (var params : List.of(

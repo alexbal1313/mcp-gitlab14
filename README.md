@@ -304,8 +304,8 @@ Published only when `GITLAB_WRITE_ENABLED=true`.
 
 | Group | Tool | Purpose | GitLab API | Key arguments |
 |---|---|---|---|---|
-| Issues | `gitlab_create_issue` | Create an issue with optional labels and milestone | REST | `projectFullPath`, `title`, `description`, `labels`, `milestone` |
-| Issues | `gitlab_create_issue_note` | Add an issue comment | REST | `projectFullPath`, `iid`, `body` |
+| Issues | `gitlab_create_issue` | Create an issue with optional labels, milestone and files | REST | `projectFullPath`, `title`, `description`, `labels`, `milestone`, `attachments` |
+| Issues | `gitlab_create_issue_note` | Add an issue comment with optional files | REST | `projectFullPath`, `iid`, `body`, `attachments` |
 | Labels | `gitlab_modify_issue_labels` | Add or remove issue labels | REST | `projectFullPath`, `iid`, `action`, `labels` |
 | Assignees | `gitlab_assign_issue` | Replace all assignees; an empty array removes all | REST | `projectFullPath`, `iid`, `assignees` |
 | Milestones | `gitlab_assign_issue_milestone` | Assign or remove an issue milestone | REST | `projectFullPath`, `iid`, `milestone` |
@@ -367,6 +367,48 @@ and optional filters, for each tool.
 - Write tools are disabled by default (`GITLAB_WRITE_ENABLED=false`). There are
   no tools for deleting issues or merge requests. Branch deletion is supported;
   GitLab prevents deleting the default or protected branches.
+
+### Issue and comment attachments
+
+Pass an optional `attachments` array to `gitlab_create_issue` or
+`gitlab_create_issue_note`. For example, to attach a text file containing
+`Hello`, include this field in the tool arguments:
+
+```json
+{
+  "attachments": [{"fileName": "hello.txt", "contentBase64": "SGVsbG8="}]
+}
+```
+
+The client must supply standard base64 without line breaks, a data URI prefix
+or a file reference. Both fields are required. Use a plain file name up to
+255 characters without path separators, double quotes or control characters.
+Comments still require a non-empty `body`.
+
+- Send up to five non-empty files, at most 10 MiB each and 20 MiB combined
+  after decoding. The server accepts HTTP request bodies up to 30 MiB by
+  default. Check proxy and GitLab upload limits as well.
+- Supported extensions are case-insensitive. The server checks file or
+  container signatures for the following formats without decoding media:
+  - Images: PNG, JPG, JPEG, GIF, BMP, TIFF, ICO, WebP.
+  - Video: MP4, M4V, MOV, WebM, OGV.
+  - Audio: MP3, OGA, OGG, SPX, WAV.
+  - Documents: PDF.
+- TXT, MD, Markdown, CSV, JSON, XML and XSD files must contain no null bytes.
+  Other extensions, including SVG and HTML, are rejected.
+- The server validates the batch, resolves any milestone or checks access
+  to the target issue, then uploads files in order. It appends GitLab Markdown
+  links to the description or comment, one per line. Each returned
+  `attachments` entry contains `fileName` and `url`. The latter holds the
+  full Markdown link returned by GitLab.
+- Omitting `attachments`, passing `null` or sending `[]` skips uploads and
+  leaves the response unchanged.
+
+Uploads and creation are separate GitLab requests. A failed upload stops
+creation. Previously uploaded files may remain in the project without links.
+GitLab 14 has no REST endpoint for removing these uploads. The server does
+not retry automatically. If the creation result is uncertain, read the issue
+or comments before retrying to avoid duplicates.
 
 ### Repository writes and issue state
 

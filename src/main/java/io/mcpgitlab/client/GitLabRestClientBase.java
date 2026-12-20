@@ -11,8 +11,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Base HTTP engine for GitLab REST v4: configuration, URI construction,
@@ -75,6 +77,24 @@ public abstract class GitLabRestClientBase {
      */
     protected RestResponse delete(String token, String path, Object... parameters) {
         return send(request(token, path, parameters).DELETE().build());
+    }
+
+    /** Sends a single validated file without converting its bytes to text. */
+    protected RestResponse postMultipart(String token, String path, String fileName, String contentType, byte[] content) {
+        String boundary = "----mcpGitlab" + UUID.randomUUID();
+        String safeName = fileName.replace("\\", "\\\\").replace("\"", "\\\"");
+        String head = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"" + safeName + "\"\r\n"
+                + "Content-Type: " + contentType + "\r\n\r\n";
+        String tail = "\r\n--" + boundary + "--\r\n";
+        return send(request(token, path)
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .timeout(Duration.ofSeconds(60))
+                .POST(HttpRequest.BodyPublishers.concat(
+                        HttpRequest.BodyPublishers.ofString(head, StandardCharsets.UTF_8),
+                        HttpRequest.BodyPublishers.ofByteArray(content),
+                        HttpRequest.BodyPublishers.ofString(tail, StandardCharsets.UTF_8)))
+                .build());
     }
 
     private HttpRequest.Builder request(String token, String path, Object... parameters) {

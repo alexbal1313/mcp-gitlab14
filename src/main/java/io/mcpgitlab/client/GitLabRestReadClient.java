@@ -248,4 +248,8 @@ public class GitLabRestReadClient extends GitLabRestClientBase {
         return get(token, "/api/v4/users", "username", username);
     }
 
+    /** Checks access to the target issue before uploading comment attachments. */
+    public RestResponse getIssue(String token, String projectFullPath, Integer iid) {
+        return get(token, projectPath(projectFullPath) + "/issues/" + iid);
+    }
 }

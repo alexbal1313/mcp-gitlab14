@@ -4,6 +4,7 @@ import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
 import io.quarkiverse.mcp.server.ToolGuardrails;
 import io.mcpgitlab.dto.CommitAction;
+import io.mcpgitlab.dto.IssueAttachment;
 import io.quarkiverse.mcp.server.ToolResponse;
 import jakarta.inject.Inject;
 import io.mcpgitlab.service.GitLabWriteService;
@@ -46,22 +47,28 @@ public class McpWriteTools {
 
     /** Creates a new issue. */
     @Tool(name = "gitlab_create_issue", description = "Creates a new GitLab issue.", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    @ToolGuardrails(input = IssueAttachmentInputGuardrail.class)
     public ToolResponse createIssue(
             @ToolArg(description = "Full project path in the form group/subgroup/project.") String projectFullPath,
             @ToolArg(description = "Issue title.") String title,
             @ToolArg(description = "Issue body.", required = false) String description,
             @ToolArg(description = "Issue labels.", required = false) String[] labels,
-            @ToolArg(description = "Project or parent group milestone title.", required = false) String milestone) {
-        return gitLabWriteService.createIssue(projectFullPath, title, description, labels, milestone);
+            @ToolArg(description = "Project or parent group milestone title.", required = false) String milestone,
+            @ToolArg(description = "Up to five files. The client supplies contentBase64. Do not generate base64 or pass file references.", required = false)
+            IssueAttachment[] attachments) {
+        return gitLabWriteService.createIssue(projectFullPath, title, description, labels, milestone, attachments);
     }
 
     /** Creates a new issue comment (note). */
     @Tool(name = "gitlab_create_issue_note", description = "Creates a new GitLab issue comment (note).", structuredContent = true, outputSchema = @Tool.OutputSchema(generator = FreeFormOutputSchemaGenerator.class))
+    @ToolGuardrails(input = IssueAttachmentInputGuardrail.class)
     public ToolResponse createIssueNote(
             @ToolArg(description = "Full project path in the form group/subgroup/project.") String projectFullPath,
             @ToolArg(description = "Project-scoped issue IID.") Integer iid,
-            @ToolArg(description = "Comment body.") String body) {
-        return gitLabWriteService.createIssueNote(projectFullPath, iid, body);
+            @ToolArg(description = "Comment body.") String body,
+            @ToolArg(description = "Up to five files. The client supplies contentBase64. Do not generate base64 or pass file references.", required = false)
+            IssueAttachment[] attachments) {
+        return gitLabWriteService.createIssueNote(projectFullPath, iid, body, attachments);
     }
 
     /** Adds or removes issue labels. */

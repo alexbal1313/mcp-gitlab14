@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- Attach up to five files when creating an issue or posting an issue comment.
+  The optional `attachments` argument accepts file names and base64 content.
+  The response includes the corresponding GitLab Markdown links.
+- Accept BMP, TIFF, ICO, MP4, M4V, MOV, WebM, OGV, MP3, OGA, OGG, SPX and WAV
+  attachments when creating issues and posting issue comments.
+- Validate the entire batch before uploading and report partial uploads.
+  The decoded limits are 10 MiB per file and 20 MiB per call.
+- Raise the default HTTP request body limit to 30 MiB to accommodate base64.
+  Calls without attachments retain their existing behavior.
+
 ## 0.5.0
 
 - Resolve issue milestones from project **and parent-group** milestones:

@@ -306,4 +306,10 @@ public class GitLabRestWriteClient extends GitLabRestClientBase {
     public RestResponse reopenIssue(String token, String projectFullPath, Integer iid) {
         return put(token, projectPath(projectFullPath) + "/issues/" + iid, Map.of("state_event", "reopen"));
     }
+
+    /** Uploads a validated file to the project using the caller's token. */
+    public RestResponse uploadFile(String token, String projectFullPath, String fileName,
+                                   String contentType, byte[] content) {
+        return postMultipart(token, projectPath(projectFullPath) + "/uploads", fileName, contentType, content);
+    }
 }
